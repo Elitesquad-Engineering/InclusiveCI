@@ -1,0 +1,29 @@
+{
+  "pbtResults": {},
+  "executionHistory": {
+    "1. Scaffold the scanner package and prove contract reuse": [
+      {
+        "executionId": "09573e14-6c91-4206-b9b2-b7aedb4a8350",
+        "chatSessionId": "sess_93c16604-4c69-4d1d-a98b-d1dd30c4e296",
+        "timestamp": 1795664565280
+      },
+      {
+        "executionId": "09573e14-6c91-4206-b9b2-b7aedb4a8350",
+        "chatSessionId": "sess_93c16604-4c69-4d1d-a98b-d1dd30c4e296",
+        "timestamp": 1795664675994
+      }
+    ],
+    "2. Load trusted inputs, enforce execution modes, and measure provenance": [
+      {
+        "executionId": "ce0c0107-0619-4854-b3a6-0810da1e2488",
+        "chatSessionId": "sess_3c74b8d4-d534-4a27-90c4-5bf0120bdf64",
+        "timestamp": 1795664714644
+      },
+      {
+        "executionId": "ce0c0107-0619-4854-b3a6-0810da1e2488",
+        "chatSessionId": "sess_3c74b8d4-d534-4a27-90c4-5bf0120bdf64",
+        "timestamp": 1795664975248
+      }
+    ]
+  }
+}

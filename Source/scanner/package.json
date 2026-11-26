@@ -1,0 +1,24 @@
+{
+  "name": "@inclusiveci/scanner",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "One-revision trusted accessibility scanner (Playwright + axe-core) emitting InclusiveCI scan results.",
+  "engines": {
+    "node": ">=22.18.0"
+  },
+  "scripts": {
+    "test": "node --test \"test/**/!(*.browser).test.ts\"",
+    "test:browser": "node --test --test-concurrency=1 \"test/**/*.browser.test.ts\"",
+    "typecheck": "tsc --noEmit",
+    "scan": "node src/not-implemented.ts scan",
+    "self-test": "node src/not-implemented.ts self-test"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "4.14.0",
+    "@types/node": "26.6.10",
+    "axe-core": "4.14.1",
+    "playwright": "1.65.1",
+    "typescript": "7.0.2"
+  }
+}
