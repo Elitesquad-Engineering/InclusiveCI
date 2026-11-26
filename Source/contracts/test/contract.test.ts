@@ -29,7 +29,7 @@ test('target manifest is valid against its schema and semantic rules', () => {
 
 test('example sets are present', () => {
   assert.equal(validFiles.length, 4);
-  assert.equal(invalidFiles.length, 8);
+  assert.equal(invalidFiles.length, 11);
   assert.deepEqual([...invalidFiles].sort(), Object.keys(expectations).sort());
 });
 
@@ -170,4 +170,164 @@ test('manifest semantic rules reject duplicate IDs and undeclared references', (
   m.selfTests[0].scope.push({ componentId: 'payment-button', stateId: 'nope' });
   const r = validateManifest(m);
   assert.deepEqual([...new Set(codes(r))].sort(), ['DUPLICATE_ID', 'SCENARIO_UNDECLARED_TARGET', 'SELF_TEST_UNDECLARED_STATE']);
+});
+
+test('environment and browser name must match the trusted manifest environment', () => {
+  const mutations: Array<[string, (scan: any) => void]> = [
+    ['/environment/viewport/width', s => { s.environment.viewport.width = 1024; }],
+    ['/environment/viewport/height', s => { s.environment.viewport.height = 600; }],
+    ['/environment/locale', s => { s.environment.locale = 'en-GB'; }],
+    ['/toolchain/browser/name', s => { s.toolchain.browser.name = 'firefox'; }],
+  ];
+  for (const [path, mutate] of mutations) {
+    const scan = example('valid-clean-base');
+    mutate(scan);
+    const r = check(scan);
+    assert.deepEqual(codes(r), ['ENVIRONMENT_MISMATCH'], path);
+    assert.equal(r.errors[0].path, path);
+  }
+});
+
+test('executableOverride is non-canonical by default and allowed for local diagnostic scans', () => {
+  const scan = example('valid-clean-base');
+  scan.toolchain.executableOverride = true;
+  const r = check(scan);
+  assert.deepEqual(codes(r), ['NON_CANONICAL_TOOLCHAIN']);
+  assert.equal(r.errors[0].path, '/toolchain/executableOverride');
+  assert.deepEqual(validateScanResult(scan, manifest, manifestSha256, { canonical: false }), { valid: true, errors: [] });
+  assert.equal(scan.toolchain.executableOverride, true);
+});
+
+test('self-test keyboard expectation must use the target its scenario drives', () => {
+  const m = structuredClone(manifest);
+  const selfTest = m.selfTests.find((t: any) => t.selfTestId === 'modal-focus');
+  selfTest.expectedFindings[0].stableTargetId = 'outside-dialog';
+  assert.deepEqual(codes(validateManifest(m)), ['SELF_TEST_SCENARIO_TARGET_MISMATCH']);
+});
+
+// Manifest clone with axe disabled on confirmation-modal/modal-open (it keeps keyboard scenario modal-focus-contained).
+// Scan records used with it must drop the AXE check on that state, which is no longer declared.
+const axeDisabledManifest = (): any => {
+  const m = structuredClone(manifest);
+  m.components.find((c: any) => c.componentId === 'confirmation-modal')
+    .states.find((s: any) => s.stateId === 'modal-open').axe = false;
+  return m;
+};
+const target = (scan: any, componentId: string, stateId: string): any =>
+  scan.targets.find((t: any) => t.componentId === componentId && t.stateId === stateId);
+const modalOpen = (scan: any): any => target(scan, 'confirmation-modal', 'modal-open');
+const withoutModalOpenAxeCheck = (scan: any): any => {
+  modalOpen(scan).checks = modalOpen(scan).checks.filter((c: any) => c.checkType !== 'AXE');
+  return scan;
+};
+const sha256Of = (value: unknown): string => createHash('sha256').update(JSON.stringify(value)).digest('hex');
+
+test('self-test AXE_RULE expectation on an axe-disabled state is rejected', () => {
+  const m = axeDisabledManifest();
+  assert.deepEqual(validateManifest(m), { valid: true, errors: [] });
+  m.selfTests.find((t: any) => t.selfTestId === 'modal-focus').expectedFindings.push({
+    findingType: 'AXE_RULE', componentId: 'confirmation-modal', stateId: 'modal-open', ruleId: 'aria-dialog-name', stableTargetId: 'modal-trigger',
+  });
+  assert.deepEqual(codes(validateManifest(m)), ['SELF_TEST_AXE_DISABLED']);
+});
+
+test('AXE_RULE finding on an axe-disabled state is rejected; a keyboard finding there is valid', () => {
+  const m = axeDisabledManifest();
+  const sha = sha256Of(m);
+  const keyboard = withoutModalOpenAxeCheck(example('valid-keyboard-failure'));
+  keyboard.manifest.sha256 = sha;
+  modalOpen(keyboard).checks[0].status = 'FAILED';
+  keyboard.findings.push({
+    findingType: 'KEYBOARD_SCENARIO', componentId: 'confirmation-modal', stateId: 'modal-open', scenarioId: 'modal-focus-contained',
+    targetMapping: 'DECLARED', stableTargetId: 'modal-trigger', occurrence: 1, impact: 'unknown',
+    message: 'Focus escaped the dialog.', expected: 'Tab keeps focus inside the dialog.', observed: 'Tab moved focus to outside-dialog.',
+    evidenceRefs: [],
+  });
+  assert.deepEqual(validateScanResult(keyboard, m, sha), { valid: true, errors: [] });
+
+  const axe = withoutModalOpenAxeCheck(example('valid-keyboard-failure'));
+  axe.manifest.sha256 = sha;
+  axe.findings.push({
+    findingType: 'AXE_RULE', componentId: 'confirmation-modal', stateId: 'modal-open', ruleId: 'aria-dialog-name',
+    targetMapping: 'DECLARED', stableTargetId: 'modal-trigger', occurrence: 1, impact: 'serious',
+    message: 'Dialog must have an accessible name.', selector: '[data-testid="modal-trigger"]', evidenceRefs: [],
+  });
+  const r = validateScanResult(axe, m, sha);
+  assert.deepEqual(codes(r), ['FINDING_AXE_DISABLED']);
+  assert.equal(r.errors[0].path, `/findings/${axe.findings.length - 1}`);
+});
+
+test('checks must be declared for their state', () => {
+  const m = axeDisabledManifest();
+  const sha = sha256Of(m);
+  const axe = example('valid-clean-base');
+  axe.manifest.sha256 = sha;
+  const r = validateScanResult(axe, m, sha);
+  assert.deepEqual(codes(r), ['CHECK_UNDECLARED']);
+  assert.equal(r.errors[0].path, `/targets/${axe.targets.indexOf(modalOpen(axe))}/checks/0`);
+
+  const scenario = example('valid-clean-base');
+  target(scenario, 'email-field', 'default').checks.push({ checkType: 'KEYBOARD_SCENARIO', scenarioId: 'tooltip-keyboard-open', status: 'PASSED' });
+  assert.deepEqual(codes(check(scenario)), ['CHECK_UNDECLARED']);
+});
+
+test('a check type and scenario may appear only once per target', () => {
+  const scan = example('valid-clean-base');
+  const t = target(scan, 'payment-button', 'default');
+  t.checks.push({ ...t.checks[1] });
+  const r = check(scan);
+  assert.deepEqual(codes(r), ['CHECK_DUPLICATE']);
+  assert.equal(r.errors[0].path, '/targets/0/checks/2');
+});
+
+test('a PASSED check with a matching finding is a mismatch', () => {
+  const scan = example('valid-button-regression');
+  target(scan, 'payment-button', 'default').checks[0].status = 'PASSED';
+  const r = check(scan);
+  assert.deepEqual(codes(r), ['CHECK_FINDING_MISMATCH']);
+  assert.equal(r.errors[0].path, '/targets/0/checks/0/status');
+});
+
+test('a finding without a FAILED check is a mismatch', () => {
+  const scan = example('valid-keyboard-failure');
+  const t = target(scan, 'help-tooltip', 'tooltip-open');
+  t.checks = t.checks.filter((c: any) => c.checkType === 'AXE');
+  const r = check(scan);
+  assert.deepEqual(codes(r).sort(), ['CHECK_FINDING_MISMATCH', 'CHECK_MISSING']);
+  assert.equal(r.errors.find(e => e.code === 'CHECK_FINDING_MISMATCH')!.path, '/findings/1');
+});
+
+test('a non-COMPLETED target may have partial checks, including ERROR and NOT_RUN', () => {
+  const scan = example('valid-incomplete-missing-target');
+  target(scan, 'payment-button', 'default').checks = [
+    { checkType: 'AXE', status: 'NOT_RUN', error: { code: 'TARGET_MISSING', message: 'Skipped because the target is missing.' } },
+  ];
+  assert.deepEqual(check(scan), { valid: true, errors: [] });
+});
+
+test('schema requires error on ERROR checks and forbids it on PASSED checks', () => {
+  const withError = example('valid-clean-base');
+  withError.targets[1].checks[0].error = { code: 'UNEXPECTED_ERROR', message: 'An error on a passed check.' };
+  const r1 = check(withError);
+  assert.equal(r1.valid, false);
+  assert.ok(r1.errors.every(e => e.layer === 'schema'));
+  assert.ok(r1.errors.some(e => e.path === '/targets/1/checks/0/error' && e.keyword === 'false schema'), JSON.stringify(r1.errors));
+
+  const withoutError = example('valid-clean-base');
+  withoutError.targets[1].checks[0].status = 'ERROR';
+  const r2 = check(withoutError);
+  assert.equal(r2.valid, false);
+  assert.ok(r2.errors.every(e => e.layer === 'schema'));
+  assert.ok(r2.errors.some(e => e.path === '/targets/1/checks/0' && e.keyword === 'required' && e.params?.missingProperty === 'error'),
+    JSON.stringify(r2.errors));
+});
+
+test('a 1.0.0 scan result is rejected at the schema layer', () => {
+  const scan = example('valid-clean-base');
+  scan.schemaVersion = '1.0.0';
+  for (const t of scan.targets) delete t.checks;
+  const r = check(scan);
+  assert.equal(r.valid, false);
+  assert.ok(r.errors.every(e => e.layer === 'schema'));
+  assert.ok(r.errors.some(e => e.path === '/schemaVersion' && e.keyword === 'const'), JSON.stringify(r.errors));
 });

@@ -1,4 +1,4 @@
-// Validator for the InclusiveCI scanner evidence contract (schemaVersion 1.0.0).
+// Validator for the InclusiveCI scanner evidence contract (scan result schemaVersion 2.0.0, target manifest 1.0.0).
 // Layer 1: JSON Schema (Ajv 2020-12, strict mode, formats).
 // Layer 2: semantic checks the schema cannot express. They run only when layer 1 passes.
 
@@ -27,7 +27,7 @@ export interface ValidationResult {
 
 // Minimal shapes of the fields the semantic checks read. Only used after schema validation passed.
 interface KeyboardScenario { scenarioId: string; stableTargetId: string }
-interface ManifestState { stateId: string; keyboardScenarios: KeyboardScenario[] }
+interface ManifestState { stateId: string; axe: boolean; keyboardScenarios: KeyboardScenario[] }
 interface ManifestComponent { componentId: string; stableTargets: string[]; states: ManifestState[] }
 interface StateRef { componentId: string; stateId: string }
 interface ExpectedFinding extends StateRef { findingType: string; stableTargetId: string; scenarioId?: string }
@@ -40,10 +40,16 @@ interface SelfTest {
 interface Manifest {
   manifestId: string;
   manifestVersion: string;
+  environment: { browser: { name: string }; viewport: { width: number; height: number }; locale: string };
   components: ManifestComponent[];
   selfTests: SelfTest[];
 }
-interface TargetExecution extends StateRef { status: string; startedAt?: string; completedAt?: string }
+interface Check {
+  checkType: 'AXE' | 'KEYBOARD_SCENARIO';
+  scenarioId?: string;
+  status: 'PASSED' | 'FAILED' | 'ERROR' | 'NOT_RUN';
+}
+interface TargetExecution extends StateRef { status: string; startedAt?: string; completedAt?: string; checks: Check[] }
 interface Finding extends StateRef {
   findingType: 'AXE_RULE' | 'KEYBOARD_SCENARIO';
   ruleId?: string;
@@ -57,6 +63,8 @@ interface ScanResult {
   commitSha: string;
   comparison: { baseSha: string; headSha: string };
   manifest: { manifestId: string; manifestVersion: string; sha256: string };
+  toolchain: { browser: { name: string }; executableOverride: boolean };
+  environment: { viewport: { width: number; height: number }; locale: string };
   startedAt: string;
   completedAt: string;
   targets: TargetExecution[];
@@ -160,6 +168,17 @@ export function validateManifest(input: unknown): ValidationResult {
         errors.push(semantic('SELF_TEST_UNDECLARED_TARGET', `${tPath}/expectedFindings/${i}`,
           'Expected finding references an undeclared stable target or keyboard scenario.'));
       }
+      if (expected.findingType === 'KEYBOARD_SCENARIO') {
+        const scenario = state?.keyboardScenarios.find(s => s.scenarioId === expected.scenarioId);
+        if (scenario && scenario.stableTargetId !== expected.stableTargetId) {
+          errors.push(semantic('SELF_TEST_SCENARIO_TARGET_MISMATCH', `${tPath}/expectedFindings/${i}/stableTargetId`,
+            `Scenario ${scenario.scenarioId} drives ${scenario.stableTargetId}, not ${expected.stableTargetId}.`));
+        }
+      }
+      if (expected.findingType === 'AXE_RULE' && state && !state.axe) {
+        errors.push(semantic('SELF_TEST_AXE_DISABLED', `${tPath}/expectedFindings/${i}`,
+          `Expected AXE_RULE finding references ${stateKey(expected)}, which has axe disabled.`));
+      }
     });
   });
   return result(errors);
@@ -168,9 +187,17 @@ export function validateManifest(input: unknown): ValidationResult {
 /**
  * Validate a scan result against its schema and against the trusted manifest it claims to use.
  * manifestSha256 is the sha256 of the exact trusted manifest file bytes.
+ * options.canonical (default true) requires eligibility for a canonical comparison: no browser executable override.
+ * Pass { canonical: false } for local diagnostic scans.
  * Throws if the supplied trusted manifest is itself invalid (a configuration error, not evidence).
  */
-export function validateScanResult(input: unknown, manifestInput: unknown, manifestSha256: string): ValidationResult {
+export function validateScanResult(
+  input: unknown,
+  manifestInput: unknown,
+  manifestSha256: string,
+  options: { canonical?: boolean } = {},
+): ValidationResult {
+  const canonical = options.canonical ?? true;
   const manifestCheck = validateManifest(manifestInput);
   if (!manifestCheck.valid) {
     throw new Error(`Trusted manifest is invalid: ${JSON.stringify(manifestCheck.errors)}`);
@@ -198,6 +225,24 @@ export function validateScanResult(input: unknown, manifestInput: unknown, manif
     }
   }
 
+  // Environment and toolchain must match the trusted manifest.
+  const environmentFields: Array<[string, unknown, unknown]> = [
+    ['/environment/viewport/width', scan.environment.viewport.width, manifest.environment.viewport.width],
+    ['/environment/viewport/height', scan.environment.viewport.height, manifest.environment.viewport.height],
+    ['/environment/locale', scan.environment.locale, manifest.environment.locale],
+    ['/toolchain/browser/name', scan.toolchain.browser.name, manifest.environment.browser.name],
+  ];
+  for (const [path, actual, expected] of environmentFields) {
+    if (actual !== expected) {
+      errors.push(semantic('ENVIRONMENT_MISMATCH', path,
+        `${path} is ${String(actual)}, expected ${String(expected)} from the trusted manifest.`));
+    }
+  }
+  if (canonical && scan.toolchain.executableOverride === true) {
+    errors.push(semantic('NON_CANONICAL_TOOLCHAIN', '/toolchain/executableOverride',
+      'A browser executable override was used; the result is not eligible for a canonical comparison.'));
+  }
+
   // Timestamps.
   const checkOrder = (path: string, startedAt?: string, completedAt?: string) => {
     if (startedAt && completedAt && Date.parse(startedAt) > Date.parse(completedAt)) {
@@ -214,6 +259,7 @@ export function validateScanResult(input: unknown, manifestInput: unknown, manif
     for (const s of c.states) declaredStates.set(stateKey({ componentId: c.componentId, stateId: s.stateId }), s);
   }
   const records = new Map<string, TargetExecution>();
+  const recordIndex = new Map<string, number>();
   scan.targets.forEach((target, i) => {
     const key = stateKey(target);
     if (!declaredStates.has(key)) {
@@ -222,6 +268,7 @@ export function validateScanResult(input: unknown, manifestInput: unknown, manif
       errors.push(semantic('COVERAGE_DUPLICATE_TARGET', `/targets/${i}`, `Target ${key} has more than one execution record.`));
     } else {
       records.set(key, target);
+      recordIndex.set(key, i);
     }
   });
   for (const key of declaredStates.keys()) {
@@ -241,6 +288,9 @@ export function validateScanResult(input: unknown, manifestInput: unknown, manif
     } else {
       if (records.get(key)?.status !== 'COMPLETED') {
         errors.push(semantic('FINDING_ON_NON_COMPLETED_TARGET', path, `Finding references ${key}, which is not COMPLETED.`));
+      }
+      if (finding.findingType === 'AXE_RULE' && !state.axe) {
+        errors.push(semantic('FINDING_AXE_DISABLED', path, `AXE_RULE finding references ${key}, which has axe disabled.`));
       }
       const component = components.get(finding.componentId)!;
       if (finding.targetMapping === 'DECLARED' && !component.stableTargets.includes(finding.stableTargetId!)) {
@@ -269,6 +319,78 @@ export function validateScanResult(input: unknown, manifestInput: unknown, manif
         `Another finding has the same identity and occurrence ${finding.occurrence}.`));
     }
     identities.add(identity);
+  });
+
+  // Per-check coverage, evaluated on the single execution record of each declared state.
+  // Check key: "AXE" or "KEYBOARD_SCENARIO|<scenarioId>". Findings map to the same keys.
+  const checkKey = (type: string, scenarioId?: string): string =>
+    type === 'AXE' || type === 'AXE_RULE' ? 'AXE' : `KEYBOARD_SCENARIO|${scenarioId}`;
+  const findingKeys = new Map<string, Set<string>>();
+  for (const f of scan.findings) {
+    const key = stateKey(f);
+    if (!findingKeys.has(key)) findingKeys.set(key, new Set());
+    findingKeys.get(key)!.add(checkKey(f.findingType, f.scenarioId));
+  }
+  const checkStatus = new Map<string, Map<string, Check['status']>>();
+  for (const [key, target] of records) {
+    const state = declaredStates.get(key)!;
+    const tPath = `/targets/${recordIndex.get(key)!}`;
+    const completed = target.status === 'COMPLETED';
+    const required = new Set<string>(state.keyboardScenarios.map(s => checkKey('KEYBOARD_SCENARIO', s.scenarioId)));
+    if (state.axe) required.add('AXE');
+    const seen = new Map<string, Check['status']>();
+    checkStatus.set(key, seen);
+    target.checks.forEach((c, ci) => {
+      const cPath = `${tPath}/checks/${ci}`;
+      const ck = checkKey(c.checkType, c.scenarioId);
+      const label = c.checkType === 'AXE' ? 'AXE check' : `KEYBOARD_SCENARIO check ${c.scenarioId}`;
+      if (!required.has(ck)) {
+        errors.push(semantic('CHECK_UNDECLARED', cPath, c.checkType === 'AXE'
+          ? `AXE check on ${key}, which has axe disabled.`
+          : `Keyboard scenario ${c.scenarioId} is not declared for ${key}.`));
+        return;
+      }
+      if (seen.has(ck)) {
+        errors.push(semantic('CHECK_DUPLICATE', cPath, `${label} appears more than once for ${key}.`));
+        return;
+      }
+      seen.set(ck, c.status);
+      if (!completed) return;
+      if (c.status === 'ERROR' || c.status === 'NOT_RUN') {
+        errors.push(semantic('CHECK_NOT_TERMINAL', `${cPath}/status`,
+          `${label} on COMPLETED target ${key} has status ${c.status}; it must be PASSED or FAILED.`));
+      }
+      const hasFinding = findingKeys.get(key)?.has(ck) ?? false;
+      if (c.status === 'FAILED' && !hasFinding) {
+        errors.push(semantic('CHECK_FINDING_MISMATCH', `${cPath}/status`,
+          `${label} on ${key} is FAILED but no matching finding was reported.`));
+      } else if (c.status === 'PASSED' && hasFinding) {
+        errors.push(semantic('CHECK_FINDING_MISMATCH', `${cPath}/status`,
+          `${label} on ${key} is PASSED but a matching finding was reported.`));
+      }
+    });
+    if (completed) {
+      for (const ck of required) {
+        if (!seen.has(ck)) {
+          errors.push(semantic('CHECK_MISSING', `${tPath}/checks`,
+            `COMPLETED target ${key} has no ${ck === 'AXE' ? 'AXE check' : `check for ${ck.split('|')[1]}`}.`));
+        }
+      }
+    }
+  }
+  // A finding on a COMPLETED target needs a FAILED check of its type. PASSED is reported above at the check;
+  // findings already rejected as undeclared, axe-disabled, or on non-COMPLETED targets are not re-reported here.
+  scan.findings.forEach((f, i) => {
+    const key = stateKey(f);
+    const state = declaredStates.get(key);
+    if (!state || records.get(key)?.status !== 'COMPLETED') return;
+    if (f.findingType === 'AXE_RULE' && !state.axe) return;
+    if (f.findingType === 'KEYBOARD_SCENARIO' && !state.keyboardScenarios.some(s => s.scenarioId === f.scenarioId)) return;
+    const status = checkStatus.get(key)?.get(checkKey(f.findingType, f.scenarioId));
+    if (status !== 'FAILED' && status !== 'PASSED') {
+      errors.push(semantic('CHECK_FINDING_MISMATCH', `/findings/${i}`,
+        `Finding on ${key} has no FAILED ${f.findingType === 'AXE_RULE' ? 'AXE' : `KEYBOARD_SCENARIO ${f.scenarioId}`} check.`));
+    }
   });
 
   return result(errors);

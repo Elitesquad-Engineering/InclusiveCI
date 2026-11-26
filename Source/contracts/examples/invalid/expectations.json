@@ -8,7 +8,7 @@
     "layer": "schema",
     "instancePath": "/schemaVersion",
     "keyword": "const",
-    "reason": "schemaVersion 2.0.0 is not the supported 1.0.0."
+    "reason": "schemaVersion 1.0.0 is superseded; only 2.0.0 is supported."
   },
   "invalid-malformed-sha.json": {
     "layer": "schema",
@@ -45,5 +45,20 @@
     "keyword": "additionalProperties",
     "additionalProperty": "fingerprint",
     "reason": "Scanner findings must not carry a fingerprint or any undeclared property."
+  },
+  "invalid-missing-keyboard-check.json": {
+    "layer": "semantic",
+    "rule": "CHECK_MISSING",
+    "reason": "COMPLETED target help-tooltip/tooltip-open has no check for its declared keyboard scenario tooltip-keyboard-open."
+  },
+  "invalid-check-error-on-completed-target.json": {
+    "layer": "semantic",
+    "rule": "CHECK_NOT_TERMINAL",
+    "reason": "COMPLETED target confirmation-modal/modal-open has an ERROR check for modal-focus-contained."
+  },
+  "invalid-failed-check-without-finding.json": {
+    "layer": "semantic",
+    "rule": "CHECK_FINDING_MISMATCH",
+    "reason": "Keyboard check payment-button-keyboard-activation is FAILED but no KEYBOARD_SCENARIO finding was reported."
   }
 }

@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "1.0.0",
+  "schemaVersion": "2.0.0",
   "runId": "7a9b8c6d-5e4f-4a3b-8c2d-1e0f9a8b7c6d",
   "attempt": 1,
   "repository": {
@@ -52,49 +52,106 @@
       "stateId": "default",
       "status": "COMPLETED",
       "startedAt": "2026-11-25T19:00:01Z",
-      "completedAt": "2026-11-25T19:00:05Z"
+      "completedAt": "2026-11-25T19:00:05Z",
+      "checks": [
+        {
+          "checkType": "AXE",
+          "status": "PASSED"
+        },
+        {
+          "checkType": "KEYBOARD_SCENARIO",
+          "scenarioId": "payment-button-keyboard-activation",
+          "status": "PASSED"
+        }
+      ]
     },
     {
       "componentId": "email-field",
       "stateId": "default",
       "status": "COMPLETED",
       "startedAt": "2026-11-25T19:00:06Z",
-      "completedAt": "2026-11-25T19:00:10Z"
+      "completedAt": "2026-11-25T19:00:10Z",
+      "checks": [
+        {
+          "checkType": "AXE",
+          "status": "PASSED"
+        }
+      ]
     },
     {
       "componentId": "help-tooltip",
       "stateId": "default",
       "status": "COMPLETED",
       "startedAt": "2026-11-25T19:00:11Z",
-      "completedAt": "2026-11-25T19:00:15Z"
+      "completedAt": "2026-11-25T19:00:15Z",
+      "checks": [
+        {
+          "checkType": "AXE",
+          "status": "PASSED"
+        }
+      ]
     },
     {
       "componentId": "help-tooltip",
       "stateId": "tooltip-open",
       "status": "COMPLETED",
       "startedAt": "2026-11-25T19:00:16Z",
-      "completedAt": "2026-11-25T19:00:20Z"
+      "completedAt": "2026-11-25T19:00:20Z",
+      "checks": [
+        {
+          "checkType": "AXE",
+          "status": "PASSED"
+        },
+        {
+          "checkType": "KEYBOARD_SCENARIO",
+          "scenarioId": "tooltip-keyboard-open",
+          "status": "FAILED"
+        }
+      ]
     },
     {
       "componentId": "confirmation-modal",
       "stateId": "default",
       "status": "COMPLETED",
       "startedAt": "2026-11-25T19:00:21Z",
-      "completedAt": "2026-11-25T19:00:25Z"
+      "completedAt": "2026-11-25T19:00:25Z",
+      "checks": [
+        {
+          "checkType": "AXE",
+          "status": "PASSED"
+        }
+      ]
     },
     {
       "componentId": "confirmation-modal",
       "stateId": "modal-open",
       "status": "COMPLETED",
       "startedAt": "2026-11-25T19:00:26Z",
-      "completedAt": "2026-11-25T19:00:30Z"
+      "completedAt": "2026-11-25T19:00:30Z",
+      "checks": [
+        {
+          "checkType": "AXE",
+          "status": "PASSED"
+        },
+        {
+          "checkType": "KEYBOARD_SCENARIO",
+          "scenarioId": "modal-focus-contained",
+          "status": "PASSED"
+        }
+      ]
     },
     {
       "componentId": "legacy-debt",
       "stateId": "default",
       "status": "COMPLETED",
       "startedAt": "2026-11-25T19:00:31Z",
-      "completedAt": "2026-11-25T19:00:35Z"
+      "completedAt": "2026-11-25T19:00:35Z",
+      "checks": [
+        {
+          "checkType": "AXE",
+          "status": "FAILED"
+        }
+      ]
     }
   ],
   "findings": [

@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "urn:inclusiveci:contracts:scan-result:1.0.0",
+  "$id": "urn:inclusiveci:contracts:scan-result:2.0.0",
   "title": "InclusiveCI scan result",
-  "description": "Normalized evidence emitted by the trusted scanner for one side (BASE or HEAD) of one comparison run. The scanner emits identity components only; fingerprints are computed later by Finding Evaluation. Cross-record rules (coverage against the trusted manifest, findings referencing COMPLETED targets, unique identity plus occurrence, commitSha against comparison, manifest hash) are enforced by the semantic validator, not by this schema.",
+  "description": "Normalized evidence emitted by the trusted scanner for one side (BASE or HEAD) of one comparison run. The scanner emits identity components only; fingerprints are computed later by Finding Evaluation. Cross-record rules (coverage against the trusted manifest, findings referencing COMPLETED targets, unique identity plus occurrence, commitSha against comparison, manifest hash, per-check coverage and check/finding consistency) are enforced by the semantic validator, not by this schema.",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -27,8 +27,8 @@
   ],
   "properties": {
     "schemaVersion": {
-      "description": "Contract version. Only 1.0.0 is supported; any other value is rejected.",
-      "const": "1.0.0"
+      "description": "Contract version. Only 2.0.0 is supported; any other value, including the superseded 1.0.0, is rejected.",
+      "const": "2.0.0"
     },
     "runId": {
       "description": "Logical comparison run. BASE and HEAD results of one comparison share it.",
@@ -235,7 +235,7 @@
       "pattern": "^[a-z]{2,3}(?:-[A-Z]{2})?$"
     },
     "error": {
-      "description": "Execution error for a non-COMPLETED target. Must not contain secrets or full payloads.",
+      "description": "Execution error for a non-COMPLETED target or an ERROR/NOT_RUN check. Must not contain secrets or full payloads.",
       "type": "object",
       "additionalProperties": false,
       "required": ["code", "message"],
@@ -261,7 +261,7 @@
       "description": "Execution record for one manifest component state.",
       "type": "object",
       "additionalProperties": false,
-      "required": ["componentId", "stateId", "status"],
+      "required": ["componentId", "stateId", "status", "checks"],
       "properties": {
         "componentId": { "$ref": "#/$defs/kebabId" },
         "stateId": { "$ref": "#/$defs/kebabId" },
@@ -271,7 +271,13 @@
         },
         "error": { "$ref": "#/$defs/error" },
         "startedAt": { "$ref": "#/$defs/timestamp" },
-        "completedAt": { "$ref": "#/$defs/timestamp" }
+        "completedAt": { "$ref": "#/$defs/timestamp" },
+        "checks": {
+          "description": "Per-check execution records for this state. A COMPLETED target must have every required check (AXE when the state has axe enabled, one per declared keyboard scenario) with status PASSED or FAILED (semantic check). Non-COMPLETED targets may have a partial or empty array.",
+          "type": "array",
+          "maxItems": 100,
+          "items": { "$ref": "#/$defs/check" }
+        }
       },
       "allOf": [
         {
@@ -304,6 +310,55 @@
             "type": "object",
             "properties": { "startedAt": true, "completedAt": true },
             "required": ["startedAt", "completedAt"]
+          }
+        }
+      ]
+    },
+    "check": {
+      "description": "Execution record for one check of one state. PASSED: ran, no diagnosed failure. FAILED: ran and diagnosed a failure (must be backed by findings). ERROR: execution error without diagnosis. NOT_RUN: skipped. A reporting contract only; it does not prove the check ran.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["checkType", "status"],
+      "properties": {
+        "checkType": { "enum": ["AXE", "KEYBOARD_SCENARIO"] },
+        "scenarioId": {
+          "description": "Authored keyboard scenario ID from the manifest. KEYBOARD_SCENARIO only.",
+          "$ref": "#/$defs/kebabId"
+        },
+        "status": { "enum": ["PASSED", "FAILED", "ERROR", "NOT_RUN"] },
+        "error": { "$ref": "#/$defs/error" }
+      },
+      "allOf": [
+        {
+          "if": {
+            "type": "object",
+            "properties": { "checkType": { "const": "KEYBOARD_SCENARIO" } },
+            "required": ["checkType"]
+          },
+          "then": {
+            "type": "object",
+            "properties": { "scenarioId": true },
+            "required": ["scenarioId"]
+          },
+          "else": {
+            "type": "object",
+            "properties": { "scenarioId": false }
+          }
+        },
+        {
+          "if": {
+            "type": "object",
+            "properties": { "status": { "enum": ["ERROR", "NOT_RUN"] } },
+            "required": ["status"]
+          },
+          "then": {
+            "type": "object",
+            "properties": { "error": true },
+            "required": ["error"]
+          },
+          "else": {
+            "type": "object",
+            "properties": { "error": false }
           }
         }
       ]
