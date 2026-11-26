@@ -15,6 +15,8 @@
 //   leave an earlier result or evidence behind. Until a result is published, an interruption or failure removes this
 //   run's outputs too. A run never deletes anything outside its own output directory.
 // - Evidence integrity: every evidence file's sha256 is recorded when written and re-checked before publication.
+//   provenance.json persists these digests (evidenceDigests); publication rejects a provenance whose digests differ
+//   from the writer's records (EVIDENCE_REF_INVALID).
 // - The result is validated only through src/contract.ts (validateScanResult, canonical flag from the run's mode),
 //   every evidenceRef is checked to be a file written by this run inside <out>, and then provenance.json and the
 //   mode-specific result file are written atomically (temporary file in the same directory, fsync, rename).
@@ -32,7 +34,7 @@ import { validateScanResult } from './contract.ts';
 import { ConfigurationError } from './errors.ts';
 import type { Manifest } from './manifest.ts';
 import type { ModeDecision } from './mode.ts';
-import type { Provenance } from './provenance.ts';
+import type { EvidenceDigest, Provenance } from './provenance.ts';
 import type { ScanResult } from './assemble.ts';
 
 export const CANONICAL_RESULT_FILE = 'scan-result.json';
@@ -304,9 +306,17 @@ export class EvidenceWriter {
     this.#written.set(rel, createHash('sha256').update(bytes).digest('hex'));
     return rel;
   }
+  /** sha256 (hex) recorded when rel was written by this run, or undefined. */
+  digest(rel: string): string | undefined {
+    return this.#written.get(rel);
+  }
   /** Relative paths written by this run, sorted. */
   files(): string[] {
     return [...this.#written.keys()].sort();
+  }
+  /** Every file written by this run with the sha256 recorded at write, sorted by path (provenance evidenceDigests). */
+  digests(): EvidenceDigest[] {
+    return this.files().map(path => ({ path, sha256: this.#written.get(path)! }));
   }
   /**
    * Throws unless rel was written by this run and is still a regular file inside the output directory,
@@ -376,6 +386,15 @@ export function publishScanResult(input: PublishInput): { resultFile: string } {
     throw new ConfigurationError('EVIDENCE_REF_INVALID', 'provenance.json evidenceFiles does not match the evidence written by this run.');
   }
   for (const ref of written) input.evidence.assertOwnedFile(ref);
+  // The persisted digests must be exactly the writer's records (same paths, same order, same sha256).
+  const recorded = input.evidence.digests();
+  const persisted: unknown = input.provenance.evidenceDigests;
+  if (!Array.isArray(persisted) || persisted.length !== recorded.length || recorded.some((d, i) => {
+    const p = persisted[i] as Partial<EvidenceDigest> | null;
+    return p === null || typeof p !== 'object' || p.path !== d.path || p.sha256 !== d.sha256 || Object.keys(p).length !== 2;
+  })) {
+    throw new ConfigurationError('EVIDENCE_REF_INVALID', 'provenance.json evidenceDigests does not match the digests recorded when the evidence was written.');
+  }
   if (!input.mode.canonical && lstatOrNull(join(input.outDir, CANONICAL_RESULT_FILE)) !== null) {
     throw new ConfigurationError('CANONICAL_RESULT_PRESENT', `A ${CANONICAL_RESULT_FILE} appeared during a diagnostic run; nothing was published.`);
   }

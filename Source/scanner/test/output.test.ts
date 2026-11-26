@@ -4,6 +4,7 @@
 import { after, describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import {
   existsSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, readlinkSync, rmSync, symlinkSync, writeFileSync,
 } from 'node:fs';
@@ -23,7 +24,7 @@ import {
 } from '../src/output.ts';
 import type { OutputSession } from '../src/output.ts';
 import { findRepositoryRoot, SCANNER_ROOT } from '../src/provenance.ts';
-import type { Provenance, TrustedTreeState, WithheldDiagnosis } from '../src/provenance.ts';
+import type { EvidenceDigest, Provenance, TrustedTreeState, WithheldDiagnosis } from '../src/provenance.ts';
 import { axeFinding, input, manifest, manifestSha256, runs } from './synthetic.ts';
 
 const repoRoot = findRepositoryRoot();
@@ -41,14 +42,15 @@ const CANONICAL = { canonical: true, resultFileName: CANONICAL_RESULT_FILE } as 
 const DIAGNOSTIC = { canonical: false, resultFileName: DIAGNOSTIC_RESULT_FILE } as const;
 const configuration = buildEffectiveConfiguration({ scannerVersion: '0.1.0', manifest, manifestSha256, registries: DEFAULT_REGISTRIES });
 
-function provenance(mode: 'canonical' | 'diagnostic', withheld: WithheldDiagnosis[], evidenceFiles: string[]): Provenance {
+function provenance(mode: 'canonical' | 'diagnostic', withheld: WithheldDiagnosis[], evidenceFiles: string[],
+  evidenceDigests: EvidenceDigest[] = []): Provenance {
   return {
-    provenanceVersion: '1.0.0', mode, relaxedCanonicalPreconditions: [],
+    provenanceVersion: '1.1.0', mode, relaxedCanonicalPreconditions: [],
     scanner: { name: 'inclusiveci-scanner', version: '0.1.0', revision: 'c'.repeat(40), trustedTreeClean: true, trustedTreeProblems: [] },
     dependencies: { lockfileSha256: 'e'.repeat(64), installedTreeVerified: false, requirement: 'npm ci from committed lockfile in a trusted environment' },
     build: { kind: 'app-dist', commitSha: 'b'.repeat(40), applicationPath: manifest.application.path, distTreeHash: 'unverified' },
     npmVersion: '10.0.0', axeCoreVersionSource: 'testEngine', configuration, configurationHash: configurationHash(configuration),
-    withheldDiagnoses: withheld, evidenceFiles,
+    withheldDiagnoses: withheld, evidenceFiles, evidenceDigests,
   };
 }
 
@@ -63,7 +65,7 @@ function scenario(targets: TargetRun[], evidence: Array<[string, string, string]
 function publish(session: OutputSession, mode: typeof CANONICAL | typeof DIAGNOSTIC, result: ScanResult, withheld: WithheldDiagnosis[] = []) {
   return session.publish({
     mode, result, manifest, manifestSha256,
-    provenance: provenance(mode.canonical ? 'canonical' : 'diagnostic', withheld, session.evidence.files()),
+    provenance: provenance(mode.canonical ? 'canonical' : 'diagnostic', withheld, session.evidence.files(), session.evidence.digests()),
   });
 }
 /** Directory entries other than the ownership marker and the lock (those have dedicated tests below). */
@@ -414,6 +416,36 @@ describe('evidence integrity and run isolation', () => {
     assert.throws(() => session.publish({ mode: CANONICAL, result, manifest, manifestSha256, provenance: provenance('canonical', [], []) }),
       isCode('EVIDENCE_REF_INVALID'));
     assert.equal(existsSync(join(outDir, PROVENANCE_FILE)), false);
+  });
+
+  test('provenance.json evidenceDigests equal the sha256 of the published evidence bytes', () => {
+    const { session, result, outDir } = scenario(runs(), [['email-field', 'default', 'axe.json'], ['payment-button', 'default', 'axe.json']]);
+    publish(session, CANONICAL, result);
+    const prov = JSON.parse(readFileSync(join(outDir, PROVENANCE_FILE), 'utf8')) as Provenance;
+    assert.equal(prov.provenanceVersion, '1.1.0');
+    assert.deepEqual(prov.evidenceDigests.map(d => d.path), prov.evidenceFiles);
+    assert.equal(prov.evidenceDigests.length, 2);
+    for (const d of prov.evidenceDigests) {
+      assert.equal(d.sha256, createHash('sha256').update(readFileSync(join(outDir, ...d.path.split('/')))).digest('hex'), d.path);
+    }
+  });
+
+  test('a provenance with a wrong, missing, or reordered digest is rejected before publication', () => {
+    const evidence: Array<[string, string, string]> = [['email-field', 'default', 'axe.json'], ['payment-button', 'default', 'axe.json']];
+    const variants: Array<[string, (d: EvidenceDigest[]) => EvidenceDigest[]]> = [
+      ['wrong sha256', d => [{ ...d[0]!, sha256: '0'.repeat(64) }, d[1]!]],
+      ['missing entry', d => [d[0]!]],
+      ['reordered', d => [d[1]!, d[0]!]],
+      ['extra property', d => [{ ...d[0]!, size: 3 } as EvidenceDigest, d[1]!]],
+    ];
+    for (const [label, mutate] of variants) {
+      const { session, result, outDir } = scenario(runs(), evidence);
+      assert.throws(() => session.publish({ mode: CANONICAL, result, manifest, manifestSha256,
+        provenance: provenance('canonical', [], session.evidence.files(), mutate(session.evidence.digests())) }),
+      (e: unknown) => isCode('EVIDENCE_REF_INVALID')(e) && (e as Error).message.includes('evidenceDigests'), label);
+      assert.equal(existsSync(join(outDir, CANONICAL_RESULT_FILE)), false, label);
+      assert.equal(existsSync(join(outDir, PROVENANCE_FILE)), false, label);
+    }
   });
 
   test('a run in a neighbouring directory leaves a sibling run\'s completed result and evidence untouched', async () => {

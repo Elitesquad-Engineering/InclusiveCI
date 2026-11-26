@@ -11,25 +11,32 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { assembleScanResult } from './assemble.ts';
-import type { RunStatus } from './assemble.ts';
+import type { RunStatus, ScanResult } from './assemble.ts';
 import { launchBrowser } from './browser.ts';
+import type { LaunchedBrowser } from './browser.ts';
 import { buildCandidate, BuildError } from './build.ts';
+import type { CandidateBuild } from './build.ts';
 import { CleanupStack, withInterruptCleanup } from './cleanup.ts';
 import { buildEffectiveConfiguration, configurationHash, DEFAULT_TIMEOUTS, SCANNER_NAME, TAB_BOUND } from './config.ts';
 import { loadRunContext, sideCommitSha } from './context.ts';
+import type { RunContext } from './context.ts';
 import { DEFAULT_REGISTRIES } from './default-registries.ts';
 import { ConfigurationError } from './errors.ts';
 import { executeStates } from './execute.ts';
+import type { ExecuteRequest } from './execute.ts';
 import { loadTrustedManifest } from './manifest.ts';
+import type { Manifest } from './manifest.ts';
 import { resolveMode } from './mode.ts';
 import type { AppInput, ModeDecision } from './mode.ts';
 import { checkOutputDir, openOutputSession } from './output.ts';
+import type { OutputSession } from './output.ts';
 import {
   EXECUTABLE_OVERRIDE_ENV, findRepositoryRoot, inspectTrustedTree, measureStaticToolchain, resolveAxeCoreVersion,
   SCANNER_ROOT, scannerPackageVersion,
 } from './provenance.ts';
-import type { BuildProvenance, Provenance, TrustedTreeState } from './provenance.ts';
+import type { BuildProvenance, Provenance, StaticToolchain, TrustedTreeState } from './provenance.ts';
 import { assertRegistriesComplete } from './registry.ts';
+import type { Registries } from './registry.ts';
 import { startStaticServer } from './server.ts';
 
 export const EXIT_COMPLETE = 0;
@@ -127,11 +134,90 @@ export interface ScanSummary {
   runStatus: RunStatus;
 }
 
-/** Injectable dependencies (tests only replace the trusted-tree inspection). */
+/**
+ * Injectable dependencies. Tests replace the trusted-tree inspection, the registries (for example a scenario that
+ * throws), or the repository root (a temporary repository whose candidate build fails). Production uses the defaults.
+ */
 export interface ScanDeps {
   inspectTree: (repoRoot: string) => TrustedTreeState;
+  registries?: Registries;
+  repoRoot?: string;
 }
 const DEFAULT_DEPS: ScanDeps = { inspectTree: inspectTrustedTree };
+
+export interface ExecuteAndPublishInput {
+  manifest: Readonly<Manifest>;
+  manifestSha256: string;
+  context: Readonly<RunContext>;
+  mode: ModeDecision;
+  tree: TrustedTreeState;
+  toolchain: StaticToolchain;
+  registries: Registries;
+  scannerVersion: string;
+  baseUrl: string;
+  launched: LaunchedBrowser;
+  output: OutputSession;
+  /** Build provenance, measured after the scan (scanner builds re-hash the served dist here). */
+  build: () => BuildProvenance;
+  repoRoot: string;
+  inspectTree: (repoRoot: string) => TrustedTreeState;
+  /** Per-state plan (self-tests); default: every state at its manifest route. */
+  plan?: ExecuteRequest['plan'];
+}
+
+export interface PublishedScan {
+  result: ScanResult;
+  provenance: Provenance;
+  resultFile: string;
+}
+
+/**
+ * One scan in an open output session: executes every manifest state, assembles the 2.0.0 record, builds
+ * provenance.json, re-checks the trusted tree (canonical), and publishes through the session (contract validation,
+ * evidence verification, atomic write). Shared by `scan` and `self-test`.
+ */
+export async function executeAndPublish(input: ExecuteAndPublishInput): Promise<PublishedScan> {
+  const { manifest, manifestSha256, context, mode, tree, toolchain, registries } = input;
+  const configuration = buildEffectiveConfiguration({ scannerVersion: input.scannerVersion, manifest, manifestSha256, registries });
+  const configHash = configurationHash(configuration);
+  const startedAt = new Date().toISOString();
+  const executed = await executeStates({
+    manifest, registries, baseUrl: input.baseUrl, launched: input.launched, evidence: input.output.evidence,
+    timeouts: DEFAULT_TIMEOUTS, tabBound: TAB_BOUND, ...(input.plan !== undefined ? { plan: input.plan } : {}),
+  });
+  const completedAt = new Date().toISOString();
+  const build = input.build();
+  const axe = resolveAxeCoreVersion(executed.axeVersions, toolchain.installedAxeCore);
+  const { result, withheld } = assembleScanResult({
+    manifest, manifestSha256, context,
+    scanner: { name: SCANNER_NAME, version: input.scannerVersion, revision: tree.revision },
+    configurationHash: configHash,
+    toolchain: {
+      node: toolchain.node, playwright: toolchain.playwright, axeCore: axe.version,
+      browser: { name: manifest.environment.browser.name, version: input.launched.version },
+      lockfileSha256: toolchain.lockfileSha256, executableOverride: toolchain.executableOverride,
+    },
+    startedAt, completedAt, targets: executed.targets,
+  });
+  const provenance: Provenance = {
+    provenanceVersion: '1.1.0',
+    mode: mode.mode,
+    relaxedCanonicalPreconditions: [...mode.relaxed],
+    scanner: { name: SCANNER_NAME, version: input.scannerVersion, revision: tree.revision, trustedTreeClean: tree.clean, trustedTreeProblems: [...tree.problems] },
+    dependencies: { lockfileSha256: toolchain.lockfileSha256, installedTreeVerified: false, requirement: 'npm ci from committed lockfile in a trusted environment' },
+    build,
+    npmVersion: toolchain.npm,
+    axeCoreVersionSource: axe.source,
+    configuration,
+    configurationHash: configHash,
+    withheldDiagnoses: withheld,
+    evidenceFiles: input.output.evidence.files(),
+    evidenceDigests: input.output.evidence.digests(),
+  };
+  assertTrustedTreeUnchanged(mode, tree, input.repoRoot, input.inspectTree);
+  const { resultFile } = input.output.publish({ mode, result, provenance, manifest, manifestSha256 });
+  return { result, provenance, resultFile };
+}
 
 /**
  * Canonical mode only: after the candidate build and scan, and before publication, the trusted tree must still be
@@ -155,8 +241,9 @@ export function assertTrustedTreeUnchanged(mode: Pick<ModeDecision, 'canonical'>
 export async function runScan(args: ScanArgs, log: (line: string) => void = () => undefined,
   deps: ScanDeps = DEFAULT_DEPS): Promise<ScanSummary> {
   const stack = new CleanupStack();
+  const registries = deps.registries ?? DEFAULT_REGISTRIES;
   return withInterruptCleanup(stack, async () => {
-    const repoRoot = findRepositoryRoot();
+    const repoRoot = deps.repoRoot ?? findRepositoryRoot();
     // Nothing destructive happens until the run context, the trusted manifest, and the output path (location and
     // ownership) are validated. A failure here leaves the output directory unchanged.
     const context = loadRunContext(args.context);
@@ -166,7 +253,7 @@ export async function runScan(args: ScanArgs, log: (line: string) => void = () =
     // The output session is opened before any other cleanup action is registered, so its lock is released last.
     // Opening it acquires the lock and then removes previous scanner outputs.
     const output = openOutputSession(args.out, repoRoot, stack);
-    assertRegistriesComplete(manifest, DEFAULT_REGISTRIES);
+    assertRegistriesComplete(manifest, registries);
     const tree = deps.inspectTree(repoRoot);
     const toolchain = measureStaticToolchain();
     const mode = resolveMode({
@@ -174,8 +261,6 @@ export async function runScan(args: ScanArgs, log: (line: string) => void = () =
       executableOverride: toolchain.executableOverride, appInput: args.appInput,
     });
     const scannerVersion = scannerPackageVersion();
-    const configuration = buildEffectiveConfiguration({ scannerVersion, manifest, manifestSha256, registries: DEFAULT_REGISTRIES });
-    const configHash = configurationHash(configuration);
     const commitSha = sideCommitSha(context);
     const applicationPath = manifest.application.path;
     log(`mode=${mode.mode} side=${context.side} commit=${commitSha}`);
@@ -190,14 +275,7 @@ export async function runScan(args: ScanArgs, log: (line: string) => void = () =
       stack.add(() => server.close());
       baseUrl = server.url;
       log(`built commit=${candidate.commitSha} treeId=${candidate.treeId} distTreeHash=${candidate.distTreeHash}`);
-      verifyBuild = () => {
-        const { before, after } = candidate.verifyDistUnchanged();
-        return {
-          kind: 'scanner-build', commitSha: candidate.commitSha, applicationPath, treeId: candidate.treeId,
-          commands: candidate.commands.map(c => `(cd ${c.relativeCwd} && ${c.argv.join(' ')})`),
-          distTreeHashBefore: before, distTreeHashAfter: after,
-        };
-      };
+      verifyBuild = () => scannerBuildProvenance(candidate);
     } else if (args.appInput.kind === 'app-dist') {
       const server = await startStaticServer(appDistRoot(args.appInput.dir));
       stack.add(() => server.close());
@@ -208,51 +286,37 @@ export async function runScan(args: ScanArgs, log: (line: string) => void = () =
       build = { kind: 'base-url', commitSha, applicationPath, distTreeHash: 'unverified' };
     }
 
-    const executablePath = toolchain.executableOverride ? process.env[EXECUTABLE_OVERRIDE_ENV] : undefined;
-    const launched = await launchBrowser(manifest.environment, executablePath !== undefined ? { executablePath } : {});
+    const launched = await launchScanBrowser(manifest, toolchain);
     stack.add(() => launched.close());
     log(`browser=${launched.version}`);
 
-    const startedAt = new Date().toISOString();
-    const executed = await executeStates({
-      manifest, registries: DEFAULT_REGISTRIES, baseUrl, launched, evidence: output.evidence,
-      timeouts: DEFAULT_TIMEOUTS, tabBound: TAB_BOUND,
-    });
-    const completedAt = new Date().toISOString();
-    await launched.close();
-    if (verifyBuild !== undefined) build = verifyBuild();
-    if (build === undefined) throw new ConfigurationError('BUILD_PROVENANCE_MISSING', 'Build provenance was not recorded.');
-
-    const axe = resolveAxeCoreVersion(executed.axeVersions, toolchain.installedAxeCore);
-    const { result, withheld } = assembleScanResult({
-      manifest, manifestSha256, context,
-      scanner: { name: SCANNER_NAME, version: scannerVersion, revision: tree.revision },
-      configurationHash: configHash,
-      toolchain: {
-        node: toolchain.node, playwright: toolchain.playwright, axeCore: axe.version,
-        browser: { name: manifest.environment.browser.name, version: launched.version },
-        lockfileSha256: toolchain.lockfileSha256, executableOverride: toolchain.executableOverride,
+    const { result, resultFile } = await executeAndPublish({
+      manifest, manifestSha256, context, mode, tree, toolchain, registries, scannerVersion, baseUrl, launched, output,
+      repoRoot, inspectTree: deps.inspectTree,
+      build: () => {
+        const recorded = verifyBuild !== undefined ? verifyBuild() : build;
+        if (recorded === undefined) throw new ConfigurationError('BUILD_PROVENANCE_MISSING', 'Build provenance was not recorded.');
+        return recorded;
       },
-      startedAt, completedAt, targets: executed.targets,
     });
-    const provenance: Provenance = {
-      provenanceVersion: '1.0.0',
-      mode: mode.mode,
-      relaxedCanonicalPreconditions: [...mode.relaxed],
-      scanner: { name: SCANNER_NAME, version: scannerVersion, revision: tree.revision, trustedTreeClean: tree.clean, trustedTreeProblems: [...tree.problems] },
-      dependencies: { lockfileSha256: toolchain.lockfileSha256, installedTreeVerified: false, requirement: 'npm ci from committed lockfile in a trusted environment' },
-      build,
-      npmVersion: toolchain.npm,
-      axeCoreVersionSource: axe.source,
-      configuration,
-      configurationHash: configHash,
-      withheldDiagnoses: withheld,
-      evidenceFiles: output.evidence.files(),
-    };
-    assertTrustedTreeUnchanged(mode, tree, repoRoot, deps.inspectTree);
-    const { resultFile } = output.publish({ mode, result, provenance, manifest, manifestSha256 });
     return { exitCode: exitCodeForRunStatus(result.runStatus), resultFile, outDir: output.outDir, runStatus: result.runStatus };
   });
+}
+
+/** Build provenance of a scanner build, re-hashing the served dist (DIST_MODIFIED if it changed). */
+export function scannerBuildProvenance(candidate: CandidateBuild): BuildProvenance {
+  const { before, after } = candidate.verifyDistUnchanged();
+  return {
+    kind: 'scanner-build', commitSha: candidate.commitSha, applicationPath: candidate.applicationPath, treeId: candidate.treeId,
+    commands: candidate.commands.map(c => `(cd ${c.relativeCwd} && ${c.argv.join(' ')})`),
+    distTreeHashBefore: before, distTreeHashAfter: after,
+  };
+}
+
+/** Launches Chromium with the manifest environment; the executable override is honored only when measured as set. */
+export function launchScanBrowser(manifest: Readonly<Manifest>, toolchain: Pick<StaticToolchain, 'executableOverride'>): Promise<LaunchedBrowser> {
+  const executablePath = toolchain.executableOverride ? process.env[EXECUTABLE_OVERRIDE_ENV] : undefined;
+  return launchBrowser(manifest.environment, executablePath !== undefined ? { executablePath } : {});
 }
 
 export function formatError(error: unknown): string {

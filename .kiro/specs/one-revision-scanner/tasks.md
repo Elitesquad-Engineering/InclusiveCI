@@ -107,8 +107,28 @@ Design decisions (apply in every task):
     - Acceptance checks: `npm test`, `npm run typecheck`, and `npm run test:browser` in `Source/scanner` pass; report exact counts, changed files, and `git status --short`; the manifest sha256 is unchanged; no files outside `Source/scanner/` changed except this task's checkbox
     - _Context: engineering context sections 5 (steps 4 and 5), 6 (trust boundaries), 10.2_
 
-- [ ] 6. Run fixture self-tests and end-to-end scans
-  - Create `src/self-test.ts` and the `self-test` command, which writes `<out>/self-tests/<selfTestId>/` (result plus `provenance.json`) and `<out>/self-tests/report.json`, and exits 0 only when every self-test passes. During development, run it with `--diagnostic` while scanner files are uncommitted
+- [x] 6. Run fixture self-tests and end-to-end scans
+  - Scope: only `Source/scanner/` (`src/`, `test/`, and the `self-test` script in `package.json`). No contract, manifest, harness, backend, frontend, `.github`, or dependency changes; no Git staging, commit, or push. If real Chromium output contradicts a manifest expectation (for example unexpected axe findings in `tooltip-open` within `baseline`, which has `expectNoOtherFindings: true`), report the contradiction and stop; do not adjust expectations or suppress findings
+  - Create `src/self-test.ts` and the `self-test` command. Output layout and ownership follow the task 5.1 rules, with no new infrastructure:
+    - `<out>` defaults to `Source/scanner/out` and passes the task 5.1 location and ownership checks
+    - Each invocation creates a new suite directory `<out>/self-tests/<suiteId>/`, where `suiteId` is a UTC timestamp plus a random suffix (lowercase letters, digits, and hyphens only). It is created non-recursively and exclusively and must not already exist. A previous suite is never reused or deleted
+    - The suite directory gets the ownership marker and the exclusive lock. Each self-test runs sequentially in its own child output session `<suite>/<selfTestId>/` (marker, lock, evidence digests, atomic publication through the existing `openOutputSession` and publish path). Locks are acquired suite first, then child, and every child is released before the suite
+    - Evidence from other suites, runs, or attempts is never deleted. Unsafe reuse is rejected with `OUTPUT_DIR_NOT_OWNED` or `OUTPUT_DIR_LOCKED`, never resolved by deletion
+    - Every scan in tests (repeatability route scans, fail-closed cases) uses its own fresh temporary output directory; no test shares `Source/scanner/out` with another scan
+  - Self-test evaluation reads expectations from the trusted manifest only (never hard-coded):
+    - every `expectedFindings` entry is present, matching `findingType`, `componentId`, `stateId`, `ruleId` or `scenarioId`, and `stableTargetId`
+    - scoped states listed in `expectedTargetStatuses` have that status; all other scoped states are `COMPLETED`
+    - `expectNoOtherFindings: true`: any additional in-scope finding fails the self-test. `false`: additional findings are allowed and recorded in the report as `additionalFindings` with their identity fields
+  - Per-self-test evidence verification, recorded in the report:
+    - the published result passes `validateScanResult(result, manifest, manifestSha256, { canonical })` for the run's mode, so target and check outcomes conform to schema `2.0.0`
+    - every `evidenceRef` and every `provenance.json` `evidenceFiles` entry resolves to a regular file inside that self-test's own directory, with no symlink on its path and no traversal, and its sha256 equals the digest recorded at write time
+    - evidence file digests are recorded in the child `provenance.json` (sidecar only, not the contract) or recomputed from the in-memory writer, so the report can show the check
+  - Suite report `<suite>/report.json`, written atomically only after every self-test was evaluated:
+    - per self-test: id, url, pass or fail with reasons, `runStatus`, per-target status and check statuses, findings, `additionalFindings`, and the evidence verification result
+    - suite: totals, mode, scanner revision, candidate commit, dist tree hash, and measured browser, Node, Playwright, and axe versions
+    - a failed, errored, or unexpectedly incomplete self-test, or one whose evidence could not be verified, fails the suite; the report is still written truthfully with `passed: false`
+    - exit 0: every self-test passed. Exit 2: suite evaluated and at least one self-test failed (report written). Exit 1: configuration, build, or launch failure before evaluation (no report)
+  - Modes: during development run `self-test` with `--diagnostic` while scanner files are uncommitted. Unit tests (kept, or added if missing) prove canonical `scan` and canonical `self-test` refuse a dirty trusted tree with exit 1 and no result or report. Canonical checks are never disabled or relaxed. Canonical end-to-end verification happens after this task is reviewed and committed, against a clean checkout, and is recorded as pending in the task report, not as done
   - Browser integration tests (diagnostic mode, real harness built by `src/build.ts` from `HEAD`):
     - All 9 manifest self-tests pass: `baseline`, `button-name`, `field-label`, `tooltip-keyboard`, `modal-focus`, `wrapper`, `missing-target`, `legacy`, `button-name-and-legacy`. `tooltip-keyboard` reports the keyboard finding with `help-tooltip/tooltip-open` `COMPLETED` (not an execution error). `missing-target` gives `payment-button/default` `TARGET_MISSING`, never `COMPLETED` with zero findings
     - A route scan of the build exits 0 with `runStatus` `COMPLETE`, 7 `COMPLETED` targets, and all keyboard checks `PASSED`. Expected findings: exactly one, axe `label` on `legacy-debt/default` `legacy-input`, with that `AXE` check `FAILED` and every other `AXE` check `PASSED`. This expectation is unverified for `tooltip-open` with the tooltip visible (the harness tests never scanned that state); if real output differs, report and stop
@@ -116,8 +136,47 @@ Design decisions (apply in every task):
     - Fail-closed cases, each with no falsely successful result: an unreachable `--base-url` gives exit 2, `runStatus` `ERROR`, and no `COMPLETED` target; the never-ready page gives `READINESS_TIMEOUT`; an injected scenario that throws gives check `ERROR`, target `EXECUTION_ERROR`, and run `ERROR`; a nonexistent commit, a failed build, a missing `--app-dist`, or a failed browser launch gives exit 1 with no result file
     - Every produced result passes `validateScanResult` with the real manifest and sha256 `80fe7a01…f2ac`, and records the measured browser, Node, Playwright, and axe (`testEngine.version`) versions, the scanner revision, the candidate SHA, and timestamps
   - Manual canonical checks (recorded, not automated, because they depend on repository state): while `Source/scanner` has uncommitted changes, `scan` and `self-test` without `--diagnostic` exit 1 with a trusted-tree error and write no result; `scan --app-dist` without `--diagnostic` exits 1
-  - Acceptance checks: `npm test`, `npm run test:browser`, `npm run self-test -- --diagnostic`, and `npm run typecheck` pass; report exact counts, measured versions, and the dist tree hash
+  - Acceptance checks:
+    - `npm test`, `npm run test:browser`, `npm run self-test -- --diagnostic`, and `npm run typecheck` pass; report exact counts
+    - report all nine self-test outcomes with statuses, findings, and evidence verification, plus measured versions, the dist tree hash, and the suite directory path
+    - a forced failing self-test (unit or browser test using a tampered copy of the expectations) exits 2 and writes a truthful `passed: false` report
+    - previous suite directories are untouched by a new invocation
+    - canonical end-to-end verification is listed as pending
   - _Context: engineering context sections 1, 5, 7, 11 (step 2)_
+
+  - [x] 6.1 Self-test child-error handling and persisted evidence digests
+    - Scope: only `Source/scanner/src/self-test.ts`, `src/cli.ts`, `src/output.ts`, `src/provenance.ts` (types), and `Source/scanner/test/*`. No contract/schema 2.0.0, manifest (sha256 `80fe7a01…f2ac`), harness, backend, frontend, `.github`, or dependency changes. No Git staging, commit, or push. Do not start task 7
+    - Child error classification in `runSelfTest`: an error thrown while running one child self-test is either recoverable or fatal
+      - Recoverable (isolated to that child, suite continues): `RESULT_INVALID` (the contract validator rejected that child's assembled record), and an unexpected non-`ConfigurationError` thrown inside that child, recorded as `CHILD_UNEXPECTED_ERROR`, but only when afterwards the shared browser is still connected and the shared static server still serves `index.html`; otherwise it is fatal
+      - Fatal (suite stops, exit 1, no report): every other `ConfigurationError`, including output ownership/lock/write (`OUTPUT_*`), evidence integrity (`EVIDENCE_REF_INVALID`, `EVIDENCE_PATH_INVALID`), `CANONICAL_RESULT_PRESENT`, `OUTPUT_MODE_MISMATCH`, `TRUSTED_TREE_CHANGED`, `DIST_MODIFIED`, axe version mismatch, browser disconnect or launch failure, SIGINT/SIGTERM, and failure to publish `report.json`. A fatal error never produces a report claiming completion
+      - A recoverable child's unpublished outputs are removed by its own session cleanup as today; its lock is released; the next child opens its own session
+    - Report: each entry gets `outcome`: `PASSED`, `EXPECTATION_FAILED`, or `SCANNER_ERROR`. A `SCANNER_ERROR` entry records `selfTestId`, `url`, stable `errorCode`, a short bounded reason (no absolute paths or page dumps), `passed: false`, no `resultFile`, and no findings. Internal errors are never converted into findings or into an expectation failure. Totals add `expectationFailed` and `scannerErrors`. Suite `passed` is false when any child is not `PASSED`
+    - Exit codes: 0 every self-test `PASSED`; 2 report published and every non-passing child is `EXPECTATION_FAILED`; 3 report published and at least one child is `SCANNER_ERROR`; 1 fatal (no report). Update the CLI usage/comment accordingly
+    - Persisted evidence digests: add `evidenceDigests: Array<{ path, sha256 }>` (sorted by path, exactly the files in `evidenceFiles`, from `EvidenceWriter`'s digests recorded at write time) to the provenance sidecar for both `scan` and `self-test` children; bump `provenanceVersion` to `1.1.0`. `publishScanResult` rejects a provenance whose `evidenceDigests` paths or values differ from the writer's records (`EVIDENCE_REF_INVALID`). The self-test evidence verification compares on-disk bytes with the persisted digest read back from the published `provenance.json`
+    - Tests (prefer unit tests with injected dependencies; use the browser only where needed):
+      - a recoverable child error (injected via a test registry or dependency hook that makes one child's assembled record invalid, and one that throws a plain Error) gives a `SCANNER_ERROR` entry with the right code, the other self-tests still run and pass, report `passed: false`, exit 3
+      - a fatal error in a child (for example an injected `EVIDENCE_REF_INVALID` or a closed browser) gives exit 1 and no `report.json`
+      - an expectation-only failure still gives exit 2 with outcome `EXPECTATION_FAILED`
+      - `provenance.json` `evidenceDigests` equal the sha256 of the actual file bytes for a scan with evidence
+      - a provenance with a wrong digest is rejected before publication
+    - Acceptance checks: `npm test`, `npm run test:browser`, `npm run self-test -- --diagnostic` (exit 0, 9/9 `PASSED`), and `npm run typecheck` pass; report exact counts and changed files; manifest sha256 unchanged
+    - _Context: engineering context sections 5 (step 4), 6 (recovery), 10.4_
+
+  - [x] 6.2 Fail-closed classification of self-test child errors
+    - Scope: only `Source/scanner/src/self-test.ts` and `Source/scanner/test/*`. No contract/schema 2.0.0, manifest (sha256 `80fe7a01…f2ac`), harness, backend, frontend, `.github`, or dependency changes. No staging, commit, or push
+    - Classification fails closed: only explicitly listed, tested classifications are recoverable. Currently that list is exactly `RESULT_INVALID`: the contract validator rejects the assembled record inside `publishScanResult` before anything is written, so no result or provenance exists for that child. It is recoverable only if, in addition, (1) the child's own cleanup stack completes without error (unpublished outputs removed, child lock released), (2) the child directory then contains only the ownership marker, and (3) the shared browser is connected and the shared server serves `index.html`. If any condition fails, the error is fatal. Browser/server health alone never makes an error recoverable
+    - Every other error is fatal by default: any other `ConfigurationError`, and any non-`ConfigurationError` exception (remove the `CHILD_UNEXPECTED_ERROR` recoverable path; an unexpected exception exits 1 with code `CHILD_UNEXPECTED_ERROR` in the stderr diagnostic and no `report.json`). Fatal errors keep current cleanup (child then suite, lock order) and exit 1
+    - Exit codes (approved): 0 all self-tests passed; 1 fatal scanner or infrastructure error, no report; 2 evaluated manifest expectation failure; 3 recoverable scanner error with a truthful failure report. All nonzero exits are unsuccessful. Update the usage text/header comment
+    - Tests:
+      - `RESULT_INVALID` stays recoverable with a truthful report (`SCANNER_ERROR`, `passed: false`) and exit 3, and the other self-tests are still evaluated
+      - `RESULT_INVALID` whose child cleanup fails, or leaves files besides the marker, is fatal (exit 1, no report)
+      - an unexpected plain `Error` is fatal (exit 1, no `report.json`, no completed suite report, suite and child locks released)
+      - an evidence-integrity error stays fatal
+      - an expectation failure still exits 2
+      - the classification function rejects (fatal) an unknown error code
+      - update existing tests that asserted plain Errors are recoverable
+    - Acceptance checks: `npm test`, `npm run test:browser`, `npm run self-test -- --diagnostic` (exit 0, 9/9 `PASSED`), and `npm run typecheck` pass; report exact counts; manifest sha256 unchanged
+    - _Context: engineering context sections 5 (step 4), 6 (recovery), 10.4_
 
 - [ ] 7. Document the scanner
   - Create `Source/scanner/README.md` covering:
@@ -125,6 +184,7 @@ Design decisions (apply in every task):
     - inputs: the run context, canonical builds from a commit, and diagnostic `--app-dist` or `--base-url`
     - the trusted-manifest rule; canonical versus diagnostic mode and output file names; the source-to-build binding and that candidate builds execute candidate code locally; provenance fields and how each is measured; `provenance.json`
     - preparation versus diagnosis; check, target, and the provisional run status semantics (open decision 10.4); withheld findings; evidence layout; exit codes; self-test semantics; the repeatability projection
+      - exit codes for `scan` (0 COMPLETE, 2 INCOMPLETE or ERROR result, 1 failure with no result) and `self-test` (0 all passed; 1 fatal scanner or infrastructure error, no report; 2 evaluated manifest expectation failure; 3 recoverable scanner error with a truthful failure report); every nonzero exit is unsuccessful
     - known limitations: no upload; no contract fields for mode, build identity, or npm version (sidecar only); axe "incomplete" results not reported; provenance verification and CI isolation remain open decision 10.2
     - Verified results with exact commands, counts, and measured versions
   - Keep it concise and factual; no unverified claims
@@ -141,8 +201,9 @@ Design decisions (apply in every task):
     { "id": 2, "tasks": ["3"] },
     { "id": 3, "tasks": ["4"] },
     { "id": 4, "tasks": ["5.1"] },
-    { "id": 5, "tasks": ["6"] },
-    { "id": 6, "tasks": ["7"] }
+    { "id": 5, "tasks": ["6.1"] },
+    { "id": 6, "tasks": ["6.2"] },
+    { "id": 7, "tasks": ["7"] }
   ]
 }
 ```

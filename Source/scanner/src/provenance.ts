@@ -259,9 +259,18 @@ export interface WithheldDiagnosis {
   evidenceRefs: string[];
 }
 
-/** provenance.json. Records what the contract has no field for (mode, build identity, npm, axe version source). */
+/** sha256 (hex) of one evidence file's bytes, recorded by EvidenceWriter when the file was written. */
+export interface EvidenceDigest {
+  path: string;
+  sha256: string;
+}
+
+/**
+ * provenance.json. Records what the contract has no field for (mode, build identity, npm, axe version source).
+ * 1.1.0 adds evidenceDigests.
+ */
 export interface Provenance {
-  provenanceVersion: '1.0.0';
+  provenanceVersion: '1.1.0';
   mode: ExecutionMode;
   relaxedCanonicalPreconditions: string[];
   /** trustedTreeClean is source identity only (see TrustedTreeState), not authentication or dependency integrity. */
@@ -279,4 +288,9 @@ export interface Provenance {
   withheldDiagnoses: WithheldDiagnosis[];
   /** Every evidence file written by this run (relative to the output directory), referenced or not. */
   evidenceFiles: string[];
+  /**
+   * Exactly the files in evidenceFiles, sorted by path, each with the sha256 recorded when this run wrote it.
+   * Lets a reader re-check the evidence bytes after publication.
+   */
+  evidenceDigests: EvidenceDigest[];
 }

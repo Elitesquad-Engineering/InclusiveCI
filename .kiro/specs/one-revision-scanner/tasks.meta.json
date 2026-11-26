@@ -82,6 +82,42 @@
         "chatSessionId": "sess_a14995e5-c0fc-4a10-9579-ae6917cac436",
         "timestamp": 1795679488687
       }
+    ],
+    "6. Run fixture self-tests and end-to-end scans": [
+      {
+        "executionId": "daf34ac1-8886-4889-93a6-2bbea9a8bcc2",
+        "chatSessionId": "sess_a14995e5-c0fc-4a10-9579-ae6917cac436",
+        "timestamp": 1795680241504
+      },
+      {
+        "executionId": "daf34ac1-8886-4889-93a6-2bbea9a8bcc2",
+        "chatSessionId": "sess_a14995e5-c0fc-4a10-9579-ae6917cac436",
+        "timestamp": 1795681205338
+      }
+    ],
+    "6.1 Self-test child-error handling and persisted evidence digests": [
+      {
+        "executionId": "4f308fa1-b374-432f-8a7b-4f64e167d130",
+        "chatSessionId": "sess_a14995e5-c0fc-4a10-9579-ae6917cac436",
+        "timestamp": 1795681375152
+      },
+      {
+        "executionId": "4f308fa1-b374-432f-8a7b-4f64e167d130",
+        "chatSessionId": "sess_a14995e5-c0fc-4a10-9579-ae6917cac436",
+        "timestamp": 1795682169155
+      }
+    ],
+    "6.2 Fail-closed classification of self-test child errors": [
+      {
+        "executionId": "4e4d392b-a917-4264-9f0e-df61b1de9632",
+        "chatSessionId": "sess_a14995e5-c0fc-4a10-9579-ae6917cac436",
+        "timestamp": 1795682307921
+      },
+      {
+        "executionId": "4e4d392b-a917-4264-9f0e-df61b1de9632",
+        "chatSessionId": "sess_a14995e5-c0fc-4a10-9579-ae6917cac436",
+        "timestamp": 1795682822457
+      }
     ]
   }
 }

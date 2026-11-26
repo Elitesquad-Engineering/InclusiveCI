@@ -12,7 +12,7 @@
     "test:browser": "node --test --test-concurrency=1 \"test/**/*.browser.test.ts\"",
     "typecheck": "tsc --noEmit",
     "scan": "node src/cli.ts scan",
-    "self-test": "node src/not-implemented.ts self-test"
+    "self-test": "node src/self-test.ts"
   },
   "devDependencies": {
     "@axe-core/playwright": "4.14.0",

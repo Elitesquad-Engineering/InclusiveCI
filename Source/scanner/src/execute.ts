@@ -36,7 +36,14 @@ export interface ExecuteRequest {
   tabBound: { extra: number; cap: number };
   /** Clock, injectable for tests. */
   now?: () => Date;
+  /**
+   * Per-state plan (self-tests). Default: every state runs at its manifest route. A state may instead run at another
+   * same-origin path (the self-test url), or not be attempted (target NOT_RUN, every check NOT_RUN with the reason).
+   */
+  plan?: (component: ManifestComponent, state: ManifestState) => StatePlan;
 }
+
+export type StatePlan = { run: true; route: string } | { run: false; reason: ErrorRecord };
 
 export interface ExecuteResult {
   targets: TargetRun[];
@@ -74,7 +81,8 @@ async function scenarioEvidence(req: ExecuteRequest, checkPage: CheckPage, compo
   return refs;
 }
 
-async function runState(req: ExecuteRequest, component: ManifestComponent, state: ManifestState, versions: string[]): Promise<TargetRun> {
+async function runState(req: ExecuteRequest, component: ManifestComponent, state: ManifestState, route: string,
+  versions: string[]): Promise<TargetRun> {
   const now = req.now ?? (() => new Date());
   const { componentId } = component;
   const { stateId } = state;
@@ -98,7 +106,7 @@ async function runState(req: ExecuteRequest, component: ManifestComponent, state
     const checkPage = opened;
     try {
       const prepared = await preparePage(checkPage, {
-        url: stateUrl(req.baseUrl, state.route),
+        url: stateUrl(req.baseUrl, route),
         readinessSelector: req.manifest.application.readinessSelector,
         componentId,
         stableTargets: component.stableTargets,
@@ -164,7 +172,15 @@ export async function executeStates(req: ExecuteRequest): Promise<ExecuteResult>
   const targets: TargetRun[] = [];
   const axeVersions: string[] = [];
   for (const { component, state } of manifestStates(req.manifest)) {
-    targets.push(await runState(req, component, state, axeVersions));
+    const plan: StatePlan = req.plan?.(component, state) ?? { run: true, route: state.route };
+    if (!plan.run) {
+      targets.push({
+        componentId: component.componentId, stateId: state.stateId, attempt: null, notRunReason: { ...plan.reason },
+        checks: requiredChecks(state).map(c => ({ ...c, status: 'NOT_RUN' as const, error: { ...plan.reason } })),
+      });
+      continue;
+    }
+    targets.push(await runState(req, component, state, plan.route, axeVersions));
   }
   return { targets, axeVersions };
 }
