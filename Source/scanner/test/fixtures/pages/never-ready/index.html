@@ -1,0 +1,16 @@
+<!doctype html>
+<!-- Scanner-owned test page: renders the payment-button component but never sets html[data-harness-ready="true"]. -->
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Never ready</title>
+  </head>
+  <body>
+    <main>
+      <section data-component-id="payment-button">
+        <button type="button" data-testid="payment-button" aria-label="Pay now">Pay</button>
+        <p role="status" data-testid="payment-status">Payments triggered: 0</p>
+      </section>
+    </main>
+  </body>
+</html>

@@ -23,6 +23,52 @@
         "executionId": "ce0c0107-0619-4854-b3a6-0810da1e2488",
         "chatSessionId": "sess_3c74b8d4-d534-4a27-90c4-5bf0120bdf64",
         "timestamp": 1795664975248
+      },
+      {
+        "executionId": "953f224a-d584-4bfe-8b05-6a1ef7cead58",
+        "chatSessionId": "sess_3c74b8d4-d534-4a27-90c4-5bf0120bdf64",
+        "timestamp": 1795665732199
+      },
+      {
+        "executionId": "953f224a-d584-4bfe-8b05-6a1ef7cead58",
+        "chatSessionId": "sess_3c74b8d4-d534-4a27-90c4-5bf0120bdf64",
+        "timestamp": 1795666170293
+      }
+    ],
+    "3. Build and serve the real harness, and prepare state pages": [
+      {
+        "executionId": "503ff654-74dc-477f-b710-99f4991ad884",
+        "chatSessionId": "sess_3c74b8d4-d534-4a27-90c4-5bf0120bdf64",
+        "timestamp": 1795666265706
+      },
+      {
+        "executionId": "503ff654-74dc-477f-b710-99f4991ad884",
+        "chatSessionId": "sess_3c74b8d4-d534-4a27-90c4-5bf0120bdf64",
+        "timestamp": 1795667424987
+      }
+    ],
+    "4. Implement axe state preparation, axe checks, and the three keyboard scenarios": [
+      {
+        "executionId": "60250038-1070-4cce-8352-dbee4e7e42bc",
+        "chatSessionId": "sess_3c74b8d4-d534-4a27-90c4-5bf0120bdf64",
+        "timestamp": 1795667526182
+      },
+      {
+        "executionId": "60250038-1070-4cce-8352-dbee4e7e42bc",
+        "chatSessionId": "sess_3c74b8d4-d534-4a27-90c4-5bf0120bdf64",
+        "timestamp": 1795668080314
+      }
+    ],
+    "5. Assemble, validate, and write the scan result": [
+      {
+        "executionId": "97872068-8bbc-4568-a34a-38cbe6e5d6f0",
+        "chatSessionId": "sess_3c74b8d4-d534-4a27-90c4-5bf0120bdf64",
+        "timestamp": 1795668198141
+      },
+      {
+        "executionId": "97872068-8bbc-4568-a34a-38cbe6e5d6f0",
+        "chatSessionId": "sess_3c74b8d4-d534-4a27-90c4-5bf0120bdf64",
+        "timestamp": 1795668881311
       }
     ]
   }

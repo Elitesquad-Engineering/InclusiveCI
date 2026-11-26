@@ -181,7 +181,7 @@ describe('execution modes and trusted tree', () => {
     const repo = makeRepo();
     const state = inspectTrustedTree(repo);
     const head = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: repo, encoding: 'utf8' }).trim();
-    assert.deepEqual(state, { revision: head, clean: true });
+    assert.deepEqual(state, { revision: head, clean: true, problems: [] });
     writeFileSync(join(repo, 'Source/other/c.txt'), 'changed\n');
     mkdirSync(join(repo, 'Source/scanner/out'));
     writeFileSync(join(repo, 'Source/scanner/out/x.json'), '{}');
@@ -199,6 +199,95 @@ describe('execution modes and trusted tree', () => {
     writeFileSync(join(staged, 'Source/scanner/a.ts'), 'staged\n');
     execFileSync('git', ['add', 'Source/scanner/a.ts'], { cwd: staged });
     assert.equal(inspectTrustedTree(staged).clean, false);
+  });
+
+  // Ignore configuration must not hide trusted source. Each case adds a scanner source file hidden by an ignore rule.
+  function hiddenSource(repo: string): string {
+    mkdirSync(join(repo, 'Source/scanner/src'), { recursive: true });
+    writeFileSync(join(repo, 'Source/scanner/src/hidden.ts'), 'export const injected = 1;\n');
+    return 'Source/scanner/src/hidden.ts';
+  }
+  function assertCanonicalRejects(repo: string, ...expectedPaths: string[]): void {
+    const state = inspectTrustedTree(repo);
+    assert.equal(state.clean, false);
+    for (const p of expectedPaths) assert.ok(state.problems.some(x => x.endsWith(`: ${p}`)), `${p} not in ${state.problems.join(' | ')}`);
+    assert.throws(() => resolveMode({ ...clean, trustedTreeClean: state.clean, trustedTreeProblems: state.problems, diagnostic: false }),
+      (error: unknown) => {
+        assert.ok(error instanceof ConfigurationError);
+        assert.equal(error.code, 'CANONICAL_PRECONDITION_FAILED');
+        for (const p of expectedPaths) assert.ok(error.message.includes(p), `error does not name ${p}`);
+        return true;
+      });
+  }
+
+  test('(a) a root .gitignore change hiding a new scanner source file is rejected in canonical mode', () => {
+    const repo = makeRepo();
+    const hidden = hiddenSource(repo);
+    writeFileSync(join(repo, '.gitignore'), 'out/\nSource/scanner/src/hidden.ts\n');
+    assert.equal(execFileSync('git', ['status', '--porcelain', '--', 'Source/scanner'], { cwd: repo, encoding: 'utf8' }), '',
+      'precondition: plain git status hides the file');
+    assertCanonicalRejects(repo, '.gitignore', hidden);
+    // Even once the ignore rule is committed (root .gitignore clean), the hidden file is still found.
+    execFileSync('git', ['add', '.gitignore'], { cwd: repo });
+    execFileSync('git', [...gitArgs, 'commit', '-q', '-m', 'ignore'], { cwd: repo });
+    assertCanonicalRejects(repo, hidden);
+  });
+
+  test('(b) .git/info/exclude or core.excludesFile hiding a scanner source file is rejected', () => {
+    const viaExclude = makeRepo();
+    const hidden = hiddenSource(viaExclude);
+    writeFileSync(join(viaExclude, '.git/info/exclude'), 'hidden.ts\n');
+    assertCanonicalRejects(viaExclude, hidden);
+    const viaConfig = makeRepo();
+    hiddenSource(viaConfig);
+    const excludesFile = join(tempDir(), 'global-ignore');
+    writeFileSync(excludesFile, '*.ts\n');
+    execFileSync('git', ['config', 'core.excludesFile', excludesFile], { cwd: viaConfig });
+    assertCanonicalRejects(viaConfig, hidden);
+  });
+
+  test('(c) a nested .gitignore inside Source/scanner hiding a source file is rejected', () => {
+    const repo = makeRepo();
+    const hidden = hiddenSource(repo);
+    writeFileSync(join(repo, 'Source/scanner/.gitignore'), '.gitignore\nsrc/hidden.ts\n');
+    assertCanonicalRejects(repo, 'Source/scanner/.gitignore', hidden);
+  });
+
+  test('(d) allowlisted generated directories do not make the tree dirty; look-alikes elsewhere do', () => {
+    const repo = makeRepo();
+    writeFileSync(join(repo, '.git/info/exclude'), 'node_modules/\n');
+    for (const dir of ['Source/scanner/node_modules/pkg', 'Source/scanner/out', 'Source/contracts/node_modules/ajv']) {
+      mkdirSync(join(repo, dir), { recursive: true });
+      writeFileSync(join(repo, dir, 'index.js'), 'x\n');
+    }
+    assert.deepEqual(inspectTrustedTree(repo).problems, []);
+    mkdirSync(join(repo, 'Source/scanner/src/node_modules'), { recursive: true });
+    writeFileSync(join(repo, 'Source/scanner/src/node_modules/x.ts'), 'x\n');
+    mkdirSync(join(repo, 'Source/contracts/out'));
+    writeFileSync(join(repo, 'Source/contracts/out/y.json'), '{}\n');
+    assertCanonicalRejects(repo, 'Source/scanner/src/node_modules/x.ts', 'Source/contracts/out/y.json');
+  });
+
+  test('(e) diagnostic mode still allows a dirty (ignore-hidden) tree and records mode diagnostic', () => {
+    const repo = makeRepo();
+    hiddenSource(repo);
+    writeFileSync(join(repo, '.git/info/exclude'), 'hidden.ts\n');
+    const state = inspectTrustedTree(repo);
+    const d = resolveMode({ ...clean, trustedTreeClean: state.clean, trustedTreeProblems: state.problems, diagnostic: true });
+    assert.equal(d.mode, 'diagnostic');
+    assert.equal(d.resultFileName, 'diagnostic-scan-result.json');
+    assert.equal(d.relaxed.length, 1);
+    assert.ok(d.relaxed[0]?.includes('Source/scanner/src/hidden.ts'));
+  });
+
+  test('assume-unchanged and skip-worktree flags hiding a trusted modification are rejected', () => {
+    for (const flag of ['--assume-unchanged', '--skip-worktree']) {
+      const repo = makeRepo();
+      writeFileSync(join(repo, 'Source/scanner/a.ts'), 'tampered\n');
+      execFileSync('git', ['update-index', flag, 'Source/scanner/a.ts'], { cwd: repo });
+      assert.equal(execFileSync('git', ['status', '--porcelain'], { cwd: repo, encoding: 'utf8' }), '', 'precondition: status hides it');
+      assertCanonicalRejects(repo, 'Source/scanner/a.ts');
+    }
   });
 
   test('a repository without commits is a configuration error', () => {

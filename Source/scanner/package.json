@@ -11,7 +11,7 @@
     "test": "node --test \"test/**/!(*.browser).test.ts\"",
     "test:browser": "node --test --test-concurrency=1 \"test/**/*.browser.test.ts\"",
     "typecheck": "tsc --noEmit",
-    "scan": "node src/not-implemented.ts scan",
+    "scan": "node src/cli.ts scan",
     "self-test": "node src/not-implemented.ts self-test"
   },
   "devDependencies": {

@@ -2,6 +2,7 @@
 // Canonical requires: a clean trusted tree (scanner revision identifies the code that ran), no browser executable
 // override, and a scanner-performed build bound to the source commit. Diagnostic allows each of these, recorded.
 import { ConfigurationError } from './errors.ts';
+import { MAX_REPORTED_TREE_PROBLEMS } from './provenance.ts';
 
 export type ExecutionMode = 'canonical' | 'diagnostic';
 
@@ -14,7 +15,10 @@ export type AppInput =
 export interface ModeInputs {
   /** --diagnostic */
   diagnostic: boolean;
+  /** Source identity only: see TrustedTreeState. Not authentication, and not proof of dependency integrity. */
   trustedTreeClean: boolean;
+  /** TrustedTreeState.problems; listed (bounded) in the canonical precondition error. */
+  trustedTreeProblems?: readonly string[];
   executableOverride: boolean;
   appInput: AppInput;
 }
@@ -32,7 +36,11 @@ export interface ModeDecision {
 export function resolveMode(inputs: ModeInputs): ModeDecision {
   const unmet: string[] = [];
   if (!inputs.trustedTreeClean) {
-    unmet.push('trusted tree (Source/scanner, Source/contracts) has uncommitted changes');
+    const problems = inputs.trustedTreeProblems ?? [];
+    const shown = problems.slice(0, MAX_REPORTED_TREE_PROBLEMS);
+    const more = problems.length > shown.length ? `; and ${problems.length - shown.length} more` : '';
+    unmet.push('trusted tree (Source/scanner, Source/contracts) has uncommitted changes'
+      + (shown.length > 0 ? `: ${shown.join('; ')}${more}` : ''));
   }
   if (inputs.executableOverride) {
     unmet.push('a browser executable override (PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH) is set');

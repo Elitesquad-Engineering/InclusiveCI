@@ -1,4 +1,4 @@
-// Placeholder for the `scan` and `self-test` commands (implemented in tasks 5 and 6).
+// Placeholder for the `self-test` command (task 6). `scan` is implemented in src/cli.ts.
 // Exits 1 and writes no output, so nothing can be mistaken for a successful scan.
 
 const command = process.argv[2] ?? 'command';
