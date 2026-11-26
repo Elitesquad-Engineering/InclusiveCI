@@ -3,17 +3,27 @@
 //
 // The scanner owns only these names inside <out>: scan-result.json, diagnostic-scan-result.json, provenance.json,
 // evidence/, and temporary files starting with TEMP_PREFIX. Nothing else is ever deleted.
-// - Previous owned outputs are removed when a run starts, so a failed or interrupted run cannot leave an earlier
-//   result or evidence behind. Until a result is published, an interruption or failure removes this run's outputs too.
+// - Ownership: an output directory is used only if it is new, empty, or carries the ownership marker
+//   (.inclusiveci-output, a regular file with exactly MARKER_CONTENT). Any other directory is refused with
+//   OUTPUT_DIR_NOT_OWNED before anything is deleted or created.
+// - Exclusive lock: .inclusiveci-lock (created with O_CREAT|O_EXCL|O_NOFOLLOW, holding the pid and a per-session token)
+//   is acquired after the ownership check and before any cleanup. An existing lock of any type is refused with
+//   OUTPUT_DIR_LOCKED; stale locks are never stolen. The lock is released as the session's first registered (so last
+//   run) cleanup action, and only if it is still a regular file holding this session's token.
+// - The marker and the lock are never owned outputs and are never removed by removeOwnedOutputs.
+// - Previous owned outputs are removed when a session starts (after the lock), so a failed or interrupted run cannot
+//   leave an earlier result or evidence behind. Until a result is published, an interruption or failure removes this
+//   run's outputs too. A run never deletes anything outside its own output directory.
+// - Evidence integrity: every evidence file's sha256 is recorded when written and re-checked before publication.
 // - The result is validated only through src/contract.ts (validateScanResult, canonical flag from the run's mode),
 //   every evidenceRef is checked to be a file written by this run inside <out>, and then provenance.json and the
 //   mode-specific result file are written atomically (temporary file in the same directory, fsync, rename).
 // - The result file name is derived from the mode: canonical -> scan-result.json, diagnostic ->
 //   diagnostic-scan-result.json. The scanner never writes or renames a diagnostic result to scan-result.json.
-import { randomBytes } from 'node:crypto';
+import { createHash, randomBytes } from 'node:crypto';
 import {
-  closeSync, constants, fsyncSync, lstatSync, mkdirSync, openSync, readdirSync, realpathSync, renameSync, rmSync,
-  unlinkSync, writeSync,
+  closeSync, constants, fsyncSync, lstatSync, mkdirSync, openSync, readdirSync, readFileSync, realpathSync, renameSync,
+  rmSync, unlinkSync, writeSync,
 } from 'node:fs';
 import type { Stats } from 'node:fs';
 import { isAbsolute, join, relative, resolve, sep } from 'node:path';
@@ -30,6 +40,11 @@ export const DIAGNOSTIC_RESULT_FILE = 'diagnostic-scan-result.json';
 export const PROVENANCE_FILE = 'provenance.json';
 export const EVIDENCE_DIR = 'evidence';
 export const TEMP_PREFIX = '.inclusiveci-tmp-';
+/** Ownership marker: not an owned output, never removed by the scanner. */
+export const MARKER_FILE = '.inclusiveci-output';
+export const MARKER_CONTENT = '{"owner":"inclusiveci-scanner","markerVersion":1}\n';
+/** Exclusive session lock: not an owned output; removed only by the session holding its token. */
+export const LOCK_FILE = '.inclusiveci-lock';
 const OWNED_NAMES: readonly string[] = [CANONICAL_RESULT_FILE, DIAGNOSTIC_RESULT_FILE, PROVENANCE_FILE, EVIDENCE_DIR];
 /** The only repository location an output directory may be in (repository-relative). */
 export const IN_REPO_OUTPUT_ROOT = 'Source/scanner/out';
@@ -69,11 +84,39 @@ function lstatOrNull(path: string): Stats | null {
   }
 }
 
+/** Reads a regular file without following a symbolic link at its last component. */
+function readNoFollow(path: string): Buffer {
+  const fd = openSync(path, constants.O_RDONLY | NOFOLLOW);
+  try {
+    return readFileSync(fd);
+  } finally {
+    closeSync(fd);
+  }
+}
+
+/** True when dir/.inclusiveci-output is a regular file (lstat, so a symlink or directory does not count) with exactly MARKER_CONTENT. */
+export function hasValidMarker(dir: string): boolean {
+  const path = join(dir, MARKER_FILE);
+  if (!lstatOrNull(path)?.isFile()) return false;
+  try {
+    return readNoFollow(path).equals(Buffer.from(MARKER_CONTENT, 'utf8'));
+  } catch {
+    return false;
+  }
+}
+
+function notOwned(): never {
+  throw new ConfigurationError('OUTPUT_DIR_NOT_OWNED',
+    `The output directory is not empty and has no valid ${MARKER_FILE} ownership marker; nothing was deleted or created. `
+    + 'Use a new or empty directory, or one previously created by the scanner.');
+}
+
 /**
- * Validates and creates the output directory. Refuses the repository root, any ancestor of it, any location inside
- * the repository other than Source/scanner/out, and a symbolic link. Returns the real absolute path.
+ * Non-destructive output path check: refuses the repository root, any ancestor of it, any location inside the
+ * repository other than Source/scanner/out, a symbolic link, a non-directory, and an existing non-empty directory
+ * without a valid ownership marker. Creates, deletes, and writes nothing. Returns the absolute path.
  */
-export function prepareOutputDir(outDir: string, repoRoot: string): string {
+export function checkOutputDir(outDir: string, repoRoot: string): string {
   const realRepo = realpathSync(repoRoot);
   const abs = resolve(outDir);
   checkLocation(abs, resolve(repoRoot));
@@ -81,12 +124,97 @@ export function prepareOutputDir(outDir: string, repoRoot: string): string {
   const stat = lstatOrNull(abs);
   if (stat?.isSymbolicLink()) refuse('it is a symbolic link');
   if (stat !== null && !stat.isDirectory()) refuse('it is not a directory');
-  if (stat === null) mkdirSync(abs, { recursive: true });
+  if (stat !== null) {
+    checkLocation(realpathSync(abs), realRepo);
+    if (readdirSync(abs).length > 0 && !hasValidMarker(abs)) notOwned();
+  }
+  return abs;
+}
+
+/** Creates the marker exclusively; if another process created it first, it must be valid. */
+function writeMarker(dir: string): void {
+  let fd: number;
+  try {
+    fd = openSync(join(dir, MARKER_FILE), CREATE_EXCLUSIVE, 0o644);
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === 'EEXIST' && hasValidMarker(dir)) return;
+    notOwned();
+  }
+  try {
+    writeAll(fd, Buffer.from(MARKER_CONTENT, 'utf8'));
+    fsyncSync(fd);
+  } finally {
+    closeSync(fd);
+  }
+}
+
+/**
+ * Validates (checkOutputDir), creates if missing, and marks the output directory. A missing or empty directory is
+ * marked; a non-empty directory is reused only with a valid marker, otherwise OUTPUT_DIR_NOT_OWNED is thrown before
+ * anything is deleted or created. Returns the real absolute path.
+ */
+export function prepareOutputDir(outDir: string, repoRoot: string): string {
+  const realRepo = realpathSync(repoRoot);
+  const abs = checkOutputDir(outDir, repoRoot);
+  if (lstatOrNull(abs) === null) mkdirSync(abs, { recursive: true });
   const real = realpathSync(abs);
   checkLocation(real, realRepo);
   const after = lstatSync(abs);
   if (after.isSymbolicLink() || !after.isDirectory()) refuse('it is not a plain directory');
+  if (!hasValidMarker(real)) {
+    if (readdirSync(real).length > 0) notOwned();
+    writeMarker(real);
+  }
   return real;
+}
+
+/** A held output lock. release() deletes the lock only if it is still a regular file holding this token. */
+export interface OutputLock {
+  readonly token: string;
+  release(): void;
+}
+
+/**
+ * Acquires <dir>/.inclusiveci-lock exclusively (O_CREAT|O_EXCL|O_NOFOLLOW). An existing lock of any type, including
+ * a symbolic link, is refused with OUTPUT_DIR_LOCKED and nothing is touched. Stale locks are never stolen.
+ */
+export function acquireOutputLock(dir: string): OutputLock {
+  const path = join(dir, LOCK_FILE);
+  const token = randomBytes(16).toString('hex');
+  let fd: number;
+  try {
+    fd = openSync(path, CREATE_EXCLUSIVE, 0o644);
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === 'EEXIST') {
+      throw new ConfigurationError('OUTPUT_DIR_LOCKED',
+        `The output directory is locked by ${LOCK_FILE}: another scanner may be using it. Nothing was changed. `
+        + 'A lock is left behind if a scanner was killed (for example SIGKILL); delete the lock file manually only '
+        + 'after confirming no scanner is running.');
+    }
+    throw new ConfigurationError('OUTPUT_LOCK_FAILED', `The output lock ${LOCK_FILE} could not be created.`);
+  }
+  try {
+    writeAll(fd, Buffer.from(`${JSON.stringify({ pid: process.pid, token })}\n`, 'utf8'));
+    fsyncSync(fd);
+  } finally {
+    closeSync(fd);
+  }
+  let released = false;
+  return {
+    token,
+    release() {
+      if (released) return;
+      released = true;
+      if (!lstatOrNull(path)?.isFile()) return;
+      let held: unknown;
+      try {
+        held = JSON.parse(readNoFollow(path).toString('utf8'));
+      } catch {
+        return;
+      }
+      if (held !== null && typeof held === 'object' && (held as { token?: unknown }).token === token) unlinkSync(path);
+    },
+  };
 }
 
 /** Removes only scanner-owned outputs (result files, provenance.json, evidence/, scanner temp files). */
@@ -141,7 +269,8 @@ export function atomicWriteFile(dir: string, name: string, content: string | Buf
 /** Writes evidence files under <out>/evidence/<componentId>/<stateId>/ and records every path it wrote. */
 export class EvidenceWriter {
   readonly outDir: string;
-  readonly #written = new Set<string>();
+  /** Relative path -> sha256 (hex) of the bytes written. */
+  readonly #written = new Map<string, string>();
   constructor(outDir: string) {
     this.outDir = outDir;
   }
@@ -164,23 +293,24 @@ export class EvidenceWriter {
         throw new ConfigurationError('EVIDENCE_PATH_INVALID', `Evidence directory ${relative(this.outDir, dir)} is not a plain directory.`);
       }
     }
+    const bytes = typeof content === 'string' ? Buffer.from(content, 'utf8') : content;
     const fd = openSync(join(this.outDir, ...rel.split('/')), CREATE_EXCLUSIVE, 0o644);
     try {
-      writeAll(fd, typeof content === 'string' ? Buffer.from(content, 'utf8') : content);
+      writeAll(fd, bytes);
       fsyncSync(fd);
     } finally {
       closeSync(fd);
     }
-    this.#written.add(rel);
+    this.#written.set(rel, createHash('sha256').update(bytes).digest('hex'));
     return rel;
   }
   /** Relative paths written by this run, sorted. */
   files(): string[] {
-    return [...this.#written].sort();
+    return [...this.#written.keys()].sort();
   }
   /**
    * Throws unless rel was written by this run and is still a regular file inside the output directory,
-   * with no symbolic link on its path.
+   * with no symbolic link on its path, whose current bytes (read with O_NOFOLLOW) have the sha256 recorded at write.
    */
   assertOwnedFile(rel: string): void {
     const fail = (why: string): never => {
@@ -200,6 +330,13 @@ export class EvidenceWriter {
       if (i < segments.length - 1 ? !stat!.isDirectory() : !stat!.isFile()) fail('is not a regular file');
     }
     if (!isWithin(this.outDir, realpathSync(abs))) fail('resolves outside the output directory');
+    let digest: string;
+    try {
+      digest = createHash('sha256').update(readNoFollow(abs)).digest('hex');
+    } catch {
+      fail('could not be read');
+    }
+    if (digest! !== this.#written.get(rel)) fail('changed after it was written');
   }
 }
 
@@ -232,6 +369,13 @@ export function publishScanResult(input: PublishInput): { resultFile: string } {
   }
   for (const finding of input.result.findings) for (const ref of finding.evidenceRefs) input.evidence.assertOwnedFile(ref);
   for (const entry of input.provenance.withheldDiagnoses) for (const ref of entry.evidenceRefs) input.evidence.assertOwnedFile(ref);
+  // Every evidence file this run wrote must be listed in provenance, and every listed file must be intact.
+  const written = input.evidence.files();
+  const listed = [...input.provenance.evidenceFiles].sort();
+  if (written.length !== listed.length || written.some((file, i) => file !== listed[i])) {
+    throw new ConfigurationError('EVIDENCE_REF_INVALID', 'provenance.json evidenceFiles does not match the evidence written by this run.');
+  }
+  for (const ref of written) input.evidence.assertOwnedFile(ref);
   if (!input.mode.canonical && lstatOrNull(join(input.outDir, CANONICAL_RESULT_FILE)) !== null) {
     throw new ConfigurationError('CANONICAL_RESULT_PRESENT', `A ${CANONICAL_RESULT_FILE} appeared during a diagnostic run; nothing was published.`);
   }
@@ -254,11 +398,15 @@ export interface OutputSession {
 }
 
 /**
- * Prepares the output directory, removes previous scanner outputs, and registers a cleanup action that removes
- * this run's outputs unless a result was published (failure, validation rejection, or SIGINT/SIGTERM).
+ * Prepares and marks the output directory (ownership check), acquires the exclusive lock, removes previous scanner
+ * outputs, and registers cleanup: this run's outputs are removed unless a result was published (failure, validation
+ * rejection, or SIGINT/SIGTERM), then the lock is released. Lock release is registered first so it runs after every
+ * cleanup action registered later on the same stack; callers open the session before registering anything else.
  */
 export function openOutputSession(outDir: string, repoRoot: string, stack: CleanupStack): OutputSession {
   const dir = prepareOutputDir(outDir, repoRoot);
+  const lock = acquireOutputLock(dir);
+  stack.add(() => lock.release());
   removeOwnedOutputs(dir);
   const evidence = new EvidenceWriter(dir);
   let published = false;

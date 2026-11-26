@@ -70,6 +70,18 @@
         "chatSessionId": "sess_3c74b8d4-d534-4a27-90c4-5bf0120bdf64",
         "timestamp": 1795668881311
       }
+    ],
+    "5.1 Task 5a: Harden output ownership, concurrency safety, and evidence integrity": [
+      {
+        "executionId": "eb5b8fed-f343-4d62-ace2-fa25ef26b870",
+        "chatSessionId": "sess_a14995e5-c0fc-4a10-9579-ae6917cac436",
+        "timestamp": 1795679105619
+      },
+      {
+        "executionId": "eb5b8fed-f343-4d62-ace2-fa25ef26b870",
+        "chatSessionId": "sess_a14995e5-c0fc-4a10-9579-ae6917cac436",
+        "timestamp": 1795679488687
+      }
     ]
   }
 }

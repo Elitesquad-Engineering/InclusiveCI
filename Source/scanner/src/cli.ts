@@ -22,13 +22,13 @@ import { ConfigurationError } from './errors.ts';
 import { executeStates } from './execute.ts';
 import { loadTrustedManifest } from './manifest.ts';
 import { resolveMode } from './mode.ts';
-import type { AppInput } from './mode.ts';
-import { openOutputSession } from './output.ts';
+import type { AppInput, ModeDecision } from './mode.ts';
+import { checkOutputDir, openOutputSession } from './output.ts';
 import {
   EXECUTABLE_OVERRIDE_ENV, findRepositoryRoot, inspectTrustedTree, measureStaticToolchain, resolveAxeCoreVersion,
   SCANNER_ROOT, scannerPackageVersion,
 } from './provenance.ts';
-import type { BuildProvenance, Provenance } from './provenance.ts';
+import type { BuildProvenance, Provenance, TrustedTreeState } from './provenance.ts';
 import { assertRegistriesComplete } from './registry.ts';
 import { startStaticServer } from './server.ts';
 
@@ -127,17 +127,47 @@ export interface ScanSummary {
   runStatus: RunStatus;
 }
 
-export async function runScan(args: ScanArgs, log: (line: string) => void = () => undefined): Promise<ScanSummary> {
+/** Injectable dependencies (tests only replace the trusted-tree inspection). */
+export interface ScanDeps {
+  inspectTree: (repoRoot: string) => TrustedTreeState;
+}
+const DEFAULT_DEPS: ScanDeps = { inspectTree: inspectTrustedTree };
+
+/**
+ * Canonical mode only: after the candidate build and scan, and before publication, the trusted tree must still be
+ * clean at the same revision, otherwise TRUSTED_TREE_CHANGED (exit 1, nothing published). This detects modification
+ * of the trusted checkout during the run (for example by a candidate build). It is neither sandboxing nor
+ * authentication (open decision 10.2). Diagnostic mode does not re-inspect and records nothing new.
+ */
+export function assertTrustedTreeUnchanged(mode: Pick<ModeDecision, 'canonical'>, before: TrustedTreeState, repoRoot: string,
+  inspectTree: (repoRoot: string) => TrustedTreeState = inspectTrustedTree): void {
+  if (!mode.canonical) return;
+  const after = inspectTree(repoRoot);
+  if (!after.clean || after.revision !== before.revision) {
+    const details = [
+      ...(after.revision !== before.revision ? [`revision changed: ${before.revision} -> ${after.revision}`] : []),
+      ...after.problems.slice(0, 50),
+    ];
+    throw new ConfigurationError('TRUSTED_TREE_CHANGED', 'The trusted tree changed during the run; nothing was published.', details);
+  }
+}
+
+export async function runScan(args: ScanArgs, log: (line: string) => void = () => undefined,
+  deps: ScanDeps = DEFAULT_DEPS): Promise<ScanSummary> {
   const stack = new CleanupStack();
   return withInterruptCleanup(stack, async () => {
     const repoRoot = findRepositoryRoot();
-    // Output first: previous scanner outputs are removed before anything else can fail.
-    const output = openOutputSession(args.out, repoRoot, stack);
+    // Nothing destructive happens until the run context, the trusted manifest, and the output path (location and
+    // ownership) are validated. A failure here leaves the output directory unchanged.
+    const context = loadRunContext(args.context);
     const loaded = loadTrustedManifest(args.expectManifestSha256 !== undefined ? { expectedSha256: args.expectManifestSha256 } : {});
     const { manifest, sha256: manifestSha256 } = loaded;
-    const context = loadRunContext(args.context);
+    checkOutputDir(args.out, repoRoot);
+    // The output session is opened before any other cleanup action is registered, so its lock is released last.
+    // Opening it acquires the lock and then removes previous scanner outputs.
+    const output = openOutputSession(args.out, repoRoot, stack);
     assertRegistriesComplete(manifest, DEFAULT_REGISTRIES);
-    const tree = inspectTrustedTree(repoRoot);
+    const tree = deps.inspectTree(repoRoot);
     const toolchain = measureStaticToolchain();
     const mode = resolveMode({
       diagnostic: args.diagnostic, trustedTreeClean: tree.clean, trustedTreeProblems: tree.problems,
@@ -219,6 +249,7 @@ export async function runScan(args: ScanArgs, log: (line: string) => void = () =
       withheldDiagnoses: withheld,
       evidenceFiles: output.evidence.files(),
     };
+    assertTrustedTreeUnchanged(mode, tree, repoRoot, deps.inspectTree);
     const { resultFile } = output.publish({ mode, result, provenance, manifest, manifestSha256 });
     return { exitCode: exitCodeForRunStatus(result.runStatus), resultFile, outDir: output.outDir, runStatus: result.runStatus };
   });

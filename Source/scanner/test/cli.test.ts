@@ -2,13 +2,14 @@
 import { after, describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { DEFAULT_OUT_DIR, EXIT_COMPLETE, EXIT_FAILURE, EXIT_NOT_COMPLETE, exitCodeForRunStatus, parseScanArgs } from '../src/cli.ts';
 import { ConfigurationError } from '../src/errors.ts';
-import { CANONICAL_RESULT_FILE, DIAGNOSTIC_RESULT_FILE, PROVENANCE_FILE } from '../src/output.ts';
+import { CANONICAL_RESULT_FILE, DIAGNOSTIC_RESULT_FILE, MARKER_CONTENT, MARKER_FILE, PROVENANCE_FILE } from '../src/output.ts';
+import { CONTEXT } from './synthetic.ts';
 
 const CLI = fileURLToPath(new URL('../src/cli.ts', import.meta.url));
 const temps: string[] = [];
@@ -23,6 +24,28 @@ function tempDir(): string {
 function cli(args: string[]) {
   return spawnSync(process.execPath, [CLI, ...args], { encoding: 'utf8', timeout: 60_000 });
 }
+/** A valid run context file (synthetic placeholder values). */
+function contextFile(): string {
+  const path = join(tempDir(), 'context.json');
+  writeFileSync(path, JSON.stringify(CONTEXT));
+  return path;
+}
+/** Previous scanner outputs plus an unrelated file. */
+function populate(out: string): void {
+  for (const name of [CANONICAL_RESULT_FILE, DIAGNOSTIC_RESULT_FILE, PROVENANCE_FILE, 'unrelated.txt']) writeFileSync(join(out, name), `old ${name}`);
+  mkdirSync(join(out, 'evidence', 'a'), { recursive: true });
+  writeFileSync(join(out, 'evidence', 'a', 'axe.json'), 'old');
+}
+function snapshot(dir: string, prefix = ''): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const name of readdirSync(dir).sort()) {
+    const path = join(dir, name);
+    const rel = `${prefix}${name}`;
+    if (lstatSync(path).isDirectory()) Object.assign(out, { [`${rel}/`]: 'dir' }, snapshot(path, `${rel}/`));
+    else out[rel] = readFileSync(path).toString('base64');
+  }
+  return out;
+}
 
 describe('exit codes', () => {
   test('0 for COMPLETE, 2 for INCOMPLETE and ERROR, 1 reserved for failures with no result', () => {
@@ -32,17 +55,30 @@ describe('exit codes', () => {
     assert.deepEqual([EXIT_COMPLETE, EXIT_FAILURE, EXIT_NOT_COMPLETE], [0, 1, 2]);
   });
 
-  test('a configuration failure exits 1, writes no result, and removes previous scanner outputs', () => {
+  test('a context failure exits 1, writes no result, and leaves owned and unowned output directories byte-identical', () => {
+    for (const owned of [true, false]) {
+      const out = tempDir();
+      if (owned) writeFileSync(join(out, MARKER_FILE), MARKER_CONTENT);
+      populate(out);
+      const before = snapshot(out);
+      const run = cli(['scan', '--context', join(tempDir(), 'missing.json'), '--out', out, '--diagnostic']);
+      assert.equal(run.status, 1, run.stderr);
+      assert.match(run.stderr, /CONTEXT_UNREADABLE/);
+      assert.match(run.stderr, /No result was written/);
+      assert.equal(run.stdout, '');
+      assert.deepEqual(snapshot(out), before, owned ? 'owned' : 'unowned');
+    }
+  });
+
+  test('an unowned non-empty output directory is refused with OUTPUT_DIR_NOT_OWNED and stays byte-identical', () => {
     const out = tempDir();
-    for (const name of [CANONICAL_RESULT_FILE, DIAGNOSTIC_RESULT_FILE, PROVENANCE_FILE, 'unrelated.txt']) writeFileSync(join(out, name), 'old');
-    mkdirSync(join(out, 'evidence', 'a'), { recursive: true });
-    writeFileSync(join(out, 'evidence', 'a', 'axe.json'), 'old');
-    const run = cli(['scan', '--context', join(tempDir(), 'missing.json'), '--out', out, '--diagnostic']);
+    populate(out);
+    const before = snapshot(out);
+    const run = cli(['scan', '--context', contextFile(), '--out', out, '--diagnostic']);
     assert.equal(run.status, 1, run.stderr);
-    assert.match(run.stderr, /CONTEXT_UNREADABLE/);
-    assert.match(run.stderr, /No result was written/);
+    assert.match(run.stderr, /OUTPUT_DIR_NOT_OWNED/);
     assert.equal(run.stdout, '');
-    assert.deepEqual(readdirSync(out), ['unrelated.txt']);
+    assert.deepEqual(snapshot(out), before);
   });
 
   test('invalid arguments exit 1', () => {
@@ -68,7 +104,7 @@ describe('argument parsing', () => {
   });
 
   test('the spawned CLI refuses an output directory inside a trusted source directory', () => {
-    const run = cli(['scan', '--context', 'x.json', '--out', fileURLToPath(new URL('../src', import.meta.url))]);
+    const run = cli(['scan', '--context', contextFile(), '--out', fileURLToPath(new URL('../src', import.meta.url))]);
     assert.equal(run.status, 1);
     assert.match(run.stderr, /OUTPUT_DIR_REFUSED/);
     assert.equal(existsSync(fileURLToPath(new URL('../src/provenance.json', import.meta.url))), false);
