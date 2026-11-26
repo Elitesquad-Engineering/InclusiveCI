@@ -178,7 +178,7 @@ Design decisions (apply in every task):
     - Acceptance checks: `npm test`, `npm run test:browser`, `npm run self-test -- --diagnostic` (exit 0, 9/9 `PASSED`), and `npm run typecheck` pass; report exact counts; manifest sha256 unchanged
     - _Context: engineering context sections 5 (step 4), 6 (recovery), 10.4_
 
-- [ ] 7. Document the scanner
+- [x] 7. Document the scanner
   - Create `Source/scanner/README.md` covering:
     - purpose and limits (a passing scan is not a WCAG conformance claim), prerequisites (`npm ci` in `Source/contracts` and `Source/scanner`, Chromium install), and commands and flags
     - inputs: the run context, canonical builds from a commit, and diagnostic `--app-dist` or `--base-url`
