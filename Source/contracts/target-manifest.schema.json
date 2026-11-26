@@ -1,0 +1,273 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:inclusiveci:contracts:target-manifest:1.0.0",
+  "title": "InclusiveCI target manifest",
+  "description": "Trusted declaration of what the scanner must cover: application, environment, components, stable targets, states, authored keyboard scenarios, and fixture self-tests. Pinned independently of the scanned revision; results reference it by sha256 of the exact file bytes. Uniqueness of IDs and scenario-to-target references are semantic checks.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "manifestId",
+    "manifestVersion",
+    "application",
+    "environment",
+    "components",
+    "selfTests"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "description": "Contract version. Only 1.0.0 is supported.",
+      "const": "1.0.0"
+    },
+    "manifestId": { "$ref": "#/$defs/kebabId" },
+    "manifestVersion": { "$ref": "#/$defs/semver" },
+    "application": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["path", "readinessSelector"],
+      "properties": {
+        "path": {
+          "description": "Application directory relative to the repository root.",
+          "type": "string",
+          "maxLength": 500,
+          "pattern": "^(?!/)(?!.*(?:^|/)\\.\\.(?:/|$))[A-Za-z0-9._/-]+$"
+        },
+        "readinessSelector": {
+          "description": "Selector the scanner waits for before scanning. Indicates the application mounted; it is not a scan outcome.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500
+        }
+      }
+    },
+    "environment": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["browser", "viewport", "locale"],
+      "properties": {
+        "browser": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["name"],
+          "properties": {
+            "name": { "$ref": "#/$defs/kebabId" }
+          }
+        },
+        "viewport": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["width", "height"],
+          "properties": {
+            "width": { "type": "integer", "minimum": 1, "maximum": 10000 },
+            "height": { "type": "integer", "minimum": 1, "maximum": 10000 }
+          }
+        },
+        "locale": {
+          "type": "string",
+          "pattern": "^[a-z]{2,3}(?:-[A-Z]{2})?$"
+        }
+      }
+    },
+    "components": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 200,
+      "items": { "$ref": "#/$defs/component" }
+    },
+    "selfTests": {
+      "description": "Fixture URLs used to verify the scanner itself. They simulate revisions; real comparisons scan the same manifest states on both commits.",
+      "type": "array",
+      "maxItems": 200,
+      "items": { "$ref": "#/$defs/selfTest" }
+    }
+  },
+  "$defs": {
+    "kebabId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 100,
+      "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+    },
+    "semver": {
+      "type": "string",
+      "maxLength": 100,
+      "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)(?:-[0-9A-Za-z.-]+)?(?:\\+[0-9A-Za-z.-]+)?$"
+    },
+    "description": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 1000
+    },
+    "route": {
+      "description": "Same-origin path plus optional query, resolved against the application base URL. No scheme, host, or fragment.",
+      "type": "string",
+      "maxLength": 500,
+      "pattern": "^/(?!/)[^\\s#]*$"
+    },
+    "component": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["componentId", "description", "stableTargets", "states"],
+      "properties": {
+        "componentId": {
+          "description": "Value of the component's data-component-id attribute.",
+          "$ref": "#/$defs/kebabId"
+        },
+        "description": { "$ref": "#/$defs/description" },
+        "stableTargets": {
+          "description": "Declared data-testid values used as stable target identity.",
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 100,
+          "uniqueItems": true,
+          "items": { "$ref": "#/$defs/kebabId" }
+        },
+        "states": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 50,
+          "items": { "$ref": "#/$defs/state" }
+        }
+      }
+    },
+    "state": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["stateId", "description", "route", "axe", "keyboardScenarios"],
+      "properties": {
+        "stateId": { "$ref": "#/$defs/kebabId" },
+        "description": {
+          "description": "How the scanner reaches this state.",
+          "$ref": "#/$defs/description"
+        },
+        "route": { "$ref": "#/$defs/route" },
+        "axe": {
+          "description": "Whether axe-core runs once the state is reached.",
+          "type": "boolean"
+        },
+        "keyboardScenarios": {
+          "type": "array",
+          "maxItems": 50,
+          "items": { "$ref": "#/$defs/keyboardScenario" }
+        }
+      },
+      "if": {
+        "type": "object",
+        "properties": { "axe": { "const": false } },
+        "required": ["axe"]
+      },
+      "then": {
+        "description": "A state must check something: axe or at least one keyboard scenario.",
+        "type": "object",
+        "properties": { "keyboardScenarios": { "type": "array", "minItems": 1 } }
+      }
+    },
+    "keyboardScenario": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["scenarioId", "stableTargetId", "description"],
+      "properties": {
+        "scenarioId": { "$ref": "#/$defs/kebabId" },
+        "stableTargetId": {
+          "description": "Declared stable target the scenario drives. Must be in the component's stableTargets (semantic check).",
+          "$ref": "#/$defs/kebabId"
+        },
+        "description": {
+          "description": "Expected accessible interaction. Failure of this expectation is a finding; a crash or timeout is an execution error.",
+          "$ref": "#/$defs/description"
+        }
+      }
+    },
+    "stateRef": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["componentId", "stateId"],
+      "properties": {
+        "componentId": { "$ref": "#/$defs/kebabId" },
+        "stateId": { "$ref": "#/$defs/kebabId" }
+      }
+    },
+    "expectedFinding": {
+      "description": "Finding identity (without occurrence) the scanner must report for this self-test.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["findingType", "componentId", "stateId", "stableTargetId"],
+      "properties": {
+        "findingType": { "enum": ["AXE_RULE", "KEYBOARD_SCENARIO"] },
+        "componentId": { "$ref": "#/$defs/kebabId" },
+        "stateId": { "$ref": "#/$defs/kebabId" },
+        "ruleId": { "$ref": "#/$defs/kebabId" },
+        "scenarioId": { "$ref": "#/$defs/kebabId" },
+        "stableTargetId": { "$ref": "#/$defs/kebabId" }
+      },
+      "if": {
+        "type": "object",
+        "properties": { "findingType": { "const": "AXE_RULE" } },
+        "required": ["findingType"]
+      },
+      "then": {
+        "type": "object",
+        "properties": { "ruleId": true, "scenarioId": false },
+        "required": ["ruleId"]
+      },
+      "else": {
+        "type": "object",
+        "properties": { "scenarioId": true, "ruleId": false },
+        "required": ["scenarioId"]
+      }
+    },
+    "expectedTargetStatus": {
+      "description": "A non-COMPLETED status the scanner must record for a scoped state. Scoped states not listed must be COMPLETED.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["componentId", "stateId", "status"],
+      "properties": {
+        "componentId": { "$ref": "#/$defs/kebabId" },
+        "stateId": { "$ref": "#/$defs/kebabId" },
+        "status": { "enum": ["TARGET_MISSING", "EXECUTION_ERROR", "NOT_RUN"] }
+      }
+    },
+    "selfTest": {
+      "description": "The scanner loads url in place of each scoped state's route, exercises the state, and compares the outcome with these expectations.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "selfTestId",
+        "url",
+        "description",
+        "scope",
+        "expectedFindings",
+        "expectedTargetStatuses",
+        "expectNoOtherFindings"
+      ],
+      "properties": {
+        "selfTestId": { "$ref": "#/$defs/kebabId" },
+        "url": {
+          "description": "Fixture URL exactly as documented in the harness README.",
+          "$ref": "#/$defs/route"
+        },
+        "description": { "$ref": "#/$defs/description" },
+        "scope": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 200,
+          "items": { "$ref": "#/$defs/stateRef" }
+        },
+        "expectedFindings": {
+          "type": "array",
+          "maxItems": 200,
+          "items": { "$ref": "#/$defs/expectedFinding" }
+        },
+        "expectedTargetStatuses": {
+          "type": "array",
+          "maxItems": 200,
+          "items": { "$ref": "#/$defs/expectedTargetStatus" }
+        },
+        "expectNoOtherFindings": {
+          "description": "True: any finding in scope beyond expectedFindings fails the self-test. False: only presence of expectedFindings is asserted.",
+          "type": "boolean"
+        }
+      }
+    }
+  }
+}

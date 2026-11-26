@@ -32,7 +32,7 @@
 
 - [ ] 3. Fix for modal focus wrap, missing lockfile, and README inaccuracies
 
-  - [ ] 3.1 Add focus wrap handler to `ConfirmationModal` in `src/main.tsx`
+  - [x] 3.1 Add focus wrap handler to `ConfirmationModal` in `src/main.tsx`
     - Add an `onKeyDown` on the `<dialog>` that handles `Tab` only
     - Query focusable elements in the dialog (`button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])`, excluding disabled)
     - Shift+Tab on the first element: `preventDefault()` and focus the last; Tab on the last element: `preventDefault()` and focus the first
@@ -52,7 +52,7 @@
     - _Preservation: package.json dependencies and scripts unchanged_
     - _Requirements: 1.2, 2.2, 3.3_
 
-  - [ ] 3.3 Fix README path and Node version
+  - [x] 3.3 Fix README path and Node version
     - Change `cd examples/component-harness` to `cd Source/examples/component-harness`
     - Reword "Place this entire folder at `examples/component-harness`" to the real location
     - Change the Node requirement to "Node.js 22.12 or newer (Node 24 LTS recommended)" so it matches `package.json` `engines` (`>=22.12.0`); do not change `engines`
@@ -61,7 +61,7 @@
     - _Preservation: other README content and install constraints unchanged_
     - _Requirements: 1.3, 1.4, 2.3, 2.4_
 
-  - [ ] 3.4 Update README verification status (only after the full suite passes)
+  - [x] 3.4 Update README verification status (only after the full suite passes)
     - Replace the "blocked" paragraph with the verified state: type check, build, and 11 Playwright tests pass in Chromium
     - Keep the `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH` note
     - _Bug_Condition: isBugCondition(X) where X.kind = "readme-status-read" and readmeStatusClaimsNotVerified_

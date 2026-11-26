@@ -1,0 +1,240 @@
+{
+  "schemaVersion": "1.0.0",
+  "manifestId": "component-harness",
+  "manifestVersion": "1.0.0",
+  "application": {
+    "path": "Source/examples/component-harness",
+    "readinessSelector": "html[data-harness-ready=\"true\"]"
+  },
+  "environment": {
+    "browser": { "name": "chromium" },
+    "viewport": { "width": 1280, "height": 800 },
+    "locale": "en-US"
+  },
+  "components": [
+    {
+      "componentId": "payment-button",
+      "description": "Icon-only payment button with a status counter.",
+      "stableTargets": ["payment-button", "payment-status"],
+      "states": [
+        {
+          "stateId": "default",
+          "description": "Page loaded and ready; no interaction before the axe scan.",
+          "route": "/",
+          "axe": true,
+          "keyboardScenarios": [
+            {
+              "scenarioId": "payment-button-keyboard-activation",
+              "stableTargetId": "payment-button",
+              "description": "Sequential Tab navigation reaches payment-button, and Enter and Space each increment payment-status."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "componentId": "email-field",
+      "description": "Email input that must have a programmatic label.",
+      "stableTargets": ["email-input"],
+      "states": [
+        {
+          "stateId": "default",
+          "description": "Page loaded and ready; no interaction before the axe scan.",
+          "route": "/",
+          "axe": true,
+          "keyboardScenarios": []
+        }
+      ]
+    },
+    {
+      "componentId": "help-tooltip",
+      "description": "Help button whose tooltip must open on keyboard focus and dismiss on Escape.",
+      "stableTargets": ["tooltip-trigger"],
+      "states": [
+        {
+          "stateId": "default",
+          "description": "Page loaded and ready; tooltip closed.",
+          "route": "/",
+          "axe": true,
+          "keyboardScenarios": []
+        },
+        {
+          "stateId": "tooltip-open",
+          "description": "Scanner focuses tooltip-trigger with the keyboard, then runs axe while the tooltip is expected to be open.",
+          "route": "/",
+          "axe": true,
+          "keyboardScenarios": [
+            {
+              "scenarioId": "tooltip-keyboard-open",
+              "stableTargetId": "tooltip-trigger",
+              "description": "Keyboard focus on tooltip-trigger shows an element with role tooltip; Escape removes it."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "componentId": "confirmation-modal",
+      "description": "Confirmation dialog that must contain focus while open and restore it on close.",
+      "stableTargets": ["modal-trigger", "outside-dialog"],
+      "states": [
+        {
+          "stateId": "default",
+          "description": "Page loaded and ready; dialog closed.",
+          "route": "/",
+          "axe": true,
+          "keyboardScenarios": []
+        },
+        {
+          "stateId": "modal-open",
+          "description": "Scanner activates modal-trigger, then runs axe while the dialog is open.",
+          "route": "/",
+          "axe": true,
+          "keyboardScenarios": [
+            {
+              "scenarioId": "modal-focus-contained",
+              "stableTargetId": "modal-trigger",
+              "description": "After activating modal-trigger, Tab and Shift+Tab keep focus inside the dialog and never reach outside-dialog; Escape closes the dialog and returns focus to modal-trigger."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "componentId": "legacy-debt",
+      "description": "Known unlabeled input representing existing accessibility debt. Rendered only when the legacy=1 query parameter is present, so its state route includes it on both sides of a comparison.",
+      "stableTargets": ["legacy-input"],
+      "states": [
+        {
+          "stateId": "default",
+          "description": "Page loaded with legacy=1 and ready; no interaction before the axe scan.",
+          "route": "/?legacy=1",
+          "axe": true,
+          "keyboardScenarios": []
+        }
+      ]
+    }
+  ],
+  "selfTests": [
+    {
+      "selfTestId": "baseline",
+      "url": "/?fixture=baseline",
+      "description": "Working button, field, tooltip, and modal produce no findings.",
+      "scope": [
+        { "componentId": "payment-button", "stateId": "default" },
+        { "componentId": "email-field", "stateId": "default" },
+        { "componentId": "help-tooltip", "stateId": "default" },
+        { "componentId": "help-tooltip", "stateId": "tooltip-open" },
+        { "componentId": "confirmation-modal", "stateId": "default" },
+        { "componentId": "confirmation-modal", "stateId": "modal-open" }
+      ],
+      "expectedFindings": [],
+      "expectedTargetStatuses": [],
+      "expectNoOtherFindings": true
+    },
+    {
+      "selfTestId": "button-name",
+      "url": "/?fixture=button-name",
+      "description": "Payment button without an accessible name is reported by axe button-name on its stable target.",
+      "scope": [
+        { "componentId": "payment-button", "stateId": "default" }
+      ],
+      "expectedFindings": [
+        { "findingType": "AXE_RULE", "componentId": "payment-button", "stateId": "default", "ruleId": "button-name", "stableTargetId": "payment-button" }
+      ],
+      "expectedTargetStatuses": [],
+      "expectNoOtherFindings": false
+    },
+    {
+      "selfTestId": "field-label",
+      "url": "/?fixture=field-label",
+      "description": "Email input without an associated label is reported by axe label.",
+      "scope": [
+        { "componentId": "email-field", "stateId": "default" }
+      ],
+      "expectedFindings": [
+        { "findingType": "AXE_RULE", "componentId": "email-field", "stateId": "default", "ruleId": "label", "stableTargetId": "email-input" }
+      ],
+      "expectedTargetStatuses": [],
+      "expectNoOtherFindings": false
+    },
+    {
+      "selfTestId": "tooltip-keyboard",
+      "url": "/?fixture=tooltip-keyboard",
+      "description": "Tooltip that does not open on keyboard focus is reported by the authored keyboard scenario.",
+      "scope": [
+        { "componentId": "help-tooltip", "stateId": "tooltip-open" }
+      ],
+      "expectedFindings": [
+        { "findingType": "KEYBOARD_SCENARIO", "componentId": "help-tooltip", "stateId": "tooltip-open", "scenarioId": "tooltip-keyboard-open", "stableTargetId": "tooltip-trigger" }
+      ],
+      "expectedTargetStatuses": [],
+      "expectNoOtherFindings": false
+    },
+    {
+      "selfTestId": "modal-focus",
+      "url": "/?fixture=modal-focus",
+      "description": "Non-modal dialog that lets focus escape is reported by the authored keyboard scenario.",
+      "scope": [
+        { "componentId": "confirmation-modal", "stateId": "modal-open" }
+      ],
+      "expectedFindings": [
+        { "findingType": "KEYBOARD_SCENARIO", "componentId": "confirmation-modal", "stateId": "modal-open", "scenarioId": "modal-focus-contained", "stableTargetId": "modal-trigger" }
+      ],
+      "expectedTargetStatuses": [],
+      "expectNoOtherFindings": false
+    },
+    {
+      "selfTestId": "wrapper",
+      "url": "/?fixture=wrapper",
+      "description": "Harmless wrapper around the payment button keeps the stable target and produces no findings.",
+      "scope": [
+        { "componentId": "payment-button", "stateId": "default" }
+      ],
+      "expectedFindings": [],
+      "expectedTargetStatuses": [],
+      "expectNoOtherFindings": true
+    },
+    {
+      "selfTestId": "missing-target",
+      "url": "/?fixture=missing-target",
+      "description": "Removed payment button is recorded as TARGET_MISSING (incomplete coverage), never as fixed.",
+      "scope": [
+        { "componentId": "payment-button", "stateId": "default" }
+      ],
+      "expectedFindings": [],
+      "expectedTargetStatuses": [
+        { "componentId": "payment-button", "stateId": "default", "status": "TARGET_MISSING" }
+      ],
+      "expectNoOtherFindings": true
+    },
+    {
+      "selfTestId": "legacy",
+      "url": "/?legacy=1",
+      "description": "Existing unlabeled legacy input is reported by axe label.",
+      "scope": [
+        { "componentId": "legacy-debt", "stateId": "default" }
+      ],
+      "expectedFindings": [
+        { "findingType": "AXE_RULE", "componentId": "legacy-debt", "stateId": "default", "ruleId": "label", "stableTargetId": "legacy-input" }
+      ],
+      "expectedTargetStatuses": [],
+      "expectNoOtherFindings": false
+    },
+    {
+      "selfTestId": "button-name-and-legacy",
+      "url": "/?fixture=button-name&legacy=1",
+      "description": "Existing legacy debt and a new button-name defect are both reported.",
+      "scope": [
+        { "componentId": "payment-button", "stateId": "default" },
+        { "componentId": "legacy-debt", "stateId": "default" }
+      ],
+      "expectedFindings": [
+        { "findingType": "AXE_RULE", "componentId": "payment-button", "stateId": "default", "ruleId": "button-name", "stableTargetId": "payment-button" },
+        { "findingType": "AXE_RULE", "componentId": "legacy-debt", "stateId": "default", "ruleId": "label", "stableTargetId": "legacy-input" }
+      ],
+      "expectedTargetStatuses": [],
+      "expectNoOtherFindings": false
+    }
+  ]
+}

@@ -1,0 +1,56 @@
+{
+  "pbtResults": {},
+  "executionHistory": {
+    "1. Create schemas, harness manifest, and example records": [
+      {
+        "executionId": "014d4890-fade-42f8-ae23-07c971a1f407",
+        "chatSessionId": "sess_ee2d9be7-aecc-412a-ab6f-6e56946368e5",
+        "timestamp": 1795653718000
+      },
+      {
+        "executionId": "014d4890-fade-42f8-ae23-07c971a1f407",
+        "chatSessionId": "sess_ee2d9be7-aecc-412a-ab6f-6e56946368e5",
+        "timestamp": 1795653724408
+      },
+      {
+        "executionId": "014d4890-fade-42f8-ae23-07c971a1f407",
+        "chatSessionId": "sess_ee2d9be7-aecc-412a-ab6f-6e56946368e5",
+        "timestamp": 1795654081104
+      }
+    ],
+    "2. Add contract validation package and automated tests": [
+      {
+        "executionId": "014d4890-fade-42f8-ae23-07c971a1f407",
+        "chatSessionId": "sess_ee2d9be7-aecc-412a-ab6f-6e56946368e5",
+        "timestamp": 1795653718033
+      },
+      {
+        "executionId": "014d4890-fade-42f8-ae23-07c971a1f407",
+        "chatSessionId": "sess_ee2d9be7-aecc-412a-ab6f-6e56946368e5",
+        "timestamp": 1795654081151
+      },
+      {
+        "executionId": "014d4890-fade-42f8-ae23-07c971a1f407",
+        "chatSessionId": "sess_ee2d9be7-aecc-412a-ab6f-6e56946368e5",
+        "timestamp": 1795654305343
+      }
+    ],
+    "3. Document the contract": [
+      {
+        "executionId": "014d4890-fade-42f8-ae23-07c971a1f407",
+        "chatSessionId": "sess_ee2d9be7-aecc-412a-ab6f-6e56946368e5",
+        "timestamp": 1795653718053
+      },
+      {
+        "executionId": "014d4890-fade-42f8-ae23-07c971a1f407",
+        "chatSessionId": "sess_ee2d9be7-aecc-412a-ab6f-6e56946368e5",
+        "timestamp": 1795654306162
+      },
+      {
+        "executionId": "014d4890-fade-42f8-ae23-07c971a1f407",
+        "chatSessionId": "sess_ee2d9be7-aecc-412a-ab6f-6e56946368e5",
+        "timestamp": 1795654414679
+      }
+    ]
+  }
+}

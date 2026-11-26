@@ -1,0 +1,448 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:inclusiveci:contracts:scan-result:1.0.0",
+  "title": "InclusiveCI scan result",
+  "description": "Normalized evidence emitted by the trusted scanner for one side (BASE or HEAD) of one comparison run. The scanner emits identity components only; fingerprints are computed later by Finding Evaluation. Cross-record rules (coverage against the trusted manifest, findings referencing COMPLETED targets, unique identity plus occurrence, commitSha against comparison, manifest hash) are enforced by the semantic validator, not by this schema.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "runId",
+    "attempt",
+    "repository",
+    "pullRequestNumber",
+    "side",
+    "commitSha",
+    "comparison",
+    "scanner",
+    "manifest",
+    "configurationHash",
+    "toolchain",
+    "environment",
+    "startedAt",
+    "completedAt",
+    "runStatus",
+    "targets",
+    "findings"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "description": "Contract version. Only 1.0.0 is supported; any other value is rejected.",
+      "const": "1.0.0"
+    },
+    "runId": {
+      "description": "Logical comparison run. BASE and HEAD results of one comparison share it.",
+      "type": "string",
+      "format": "uuid"
+    },
+    "attempt": {
+      "description": "Retry attempt of the run (1-based). A retry is a new attempt, not a duplicate delivery.",
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 100
+    },
+    "repository": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "fullName"],
+      "properties": {
+        "id": {
+          "description": "Immutable GitHub repository ID.",
+          "type": "integer",
+          "minimum": 1
+        },
+        "fullName": {
+          "description": "owner/name at scan time. Informational; id is the stable key.",
+          "type": "string",
+          "pattern": "^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})/[A-Za-z0-9._-]{1,100}$"
+        }
+      }
+    },
+    "pullRequestNumber": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "side": {
+      "enum": ["BASE", "HEAD"]
+    },
+    "commitSha": {
+      "description": "Actual commit that was checked out and scanned. Must equal comparison.baseSha for BASE and comparison.headSha for HEAD (semantic check).",
+      "$ref": "#/$defs/sha40"
+    },
+    "comparison": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["baseSelection", "baseSha", "headSha"],
+      "properties": {
+        "baseSelection": {
+          "description": "How the base revision was chosen. Recorded because the strategy is an open decision (engineering context 10.1).",
+          "enum": ["TARGET_BRANCH_TIP", "MERGE_BASE", "ACCEPTED_BASELINE"]
+        },
+        "baseSha": { "$ref": "#/$defs/sha40" },
+        "headSha": { "$ref": "#/$defs/sha40" }
+      }
+    },
+    "scanner": {
+      "description": "Trusted scanner identity, pinned independently of the scanned revision.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "version", "revision"],
+      "properties": {
+        "name": { "$ref": "#/$defs/kebabId" },
+        "version": { "$ref": "#/$defs/semver" },
+        "revision": {
+          "description": "Commit of the trusted scanner source that produced this result.",
+          "$ref": "#/$defs/sha40"
+        }
+      }
+    },
+    "manifest": {
+      "description": "Trusted target manifest used. sha256 is over the exact manifest file bytes.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["manifestId", "manifestVersion", "sha256"],
+      "properties": {
+        "manifestId": { "$ref": "#/$defs/kebabId" },
+        "manifestVersion": { "$ref": "#/$defs/semver" },
+        "sha256": { "$ref": "#/$defs/sha256" }
+      }
+    },
+    "configurationHash": {
+      "description": "sha256 of the effective scanner configuration. BASE and HEAD must match to be comparable.",
+      "$ref": "#/$defs/sha256"
+    },
+    "toolchain": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["node", "playwright", "axeCore", "browser", "lockfileSha256", "executableOverride"],
+      "properties": {
+        "node": { "$ref": "#/$defs/semver" },
+        "playwright": { "$ref": "#/$defs/semver" },
+        "axeCore": { "$ref": "#/$defs/semver" },
+        "browser": {
+          "description": "Browser actually launched, as reported by the browser at runtime.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["name", "version"],
+          "properties": {
+            "name": { "$ref": "#/$defs/kebabId" },
+            "version": {
+              "type": "string",
+              "pattern": "^[0-9]+(?:\\.[0-9]+){1,3}$"
+            }
+          }
+        },
+        "lockfileSha256": {
+          "description": "sha256 of the scanner lockfile used to install the toolchain.",
+          "$ref": "#/$defs/sha256"
+        },
+        "executableOverride": {
+          "description": "True if a local browser executable override (for example PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH) was used. The path itself is not recorded. An override invalidates a canonical comparison.",
+          "type": "boolean"
+        }
+      }
+    },
+    "environment": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["viewport", "locale"],
+      "properties": {
+        "viewport": { "$ref": "#/$defs/viewport" },
+        "locale": { "$ref": "#/$defs/locale" }
+      }
+    },
+    "startedAt": { "$ref": "#/$defs/timestamp" },
+    "completedAt": { "$ref": "#/$defs/timestamp" },
+    "runStatus": {
+      "description": "COMPLETE only when every manifest target state is COMPLETED. INCOMPLETE and ERROR both require at least one non-COMPLETED target; which situations map to which is open decision 10.4.",
+      "enum": ["COMPLETE", "INCOMPLETE", "ERROR"]
+    },
+    "targets": {
+      "description": "Exactly one execution record per manifest component state (semantic check).",
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 1000,
+      "items": { "$ref": "#/$defs/targetExecution" }
+    },
+    "findings": {
+      "description": "Normalized findings. An empty array on COMPLETED targets means no detected findings; it is never inferred from a missing target.",
+      "type": "array",
+      "maxItems": 10000,
+      "items": { "$ref": "#/$defs/finding" }
+    }
+  },
+  "if": {
+    "type": "object",
+    "properties": { "runStatus": { "const": "COMPLETE" } },
+    "required": ["runStatus"]
+  },
+  "then": {
+    "type": "object",
+    "properties": {
+      "targets": {
+        "type": "array",
+        "not": { "type": "array", "contains": { "$ref": "#/$defs/nonCompletedTarget" } }
+      }
+    }
+  },
+  "else": {
+    "type": "object",
+    "properties": {
+      "targets": {
+        "type": "array",
+        "contains": { "$ref": "#/$defs/nonCompletedTarget" }
+      }
+    }
+  },
+  "$defs": {
+    "sha40": {
+      "description": "Full 40-character lowercase hexadecimal Git commit SHA.",
+      "type": "string",
+      "pattern": "^[0-9a-f]{40}$"
+    },
+    "sha256": {
+      "description": "64-character lowercase hexadecimal SHA-256 digest.",
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "kebabId": {
+      "description": "Stable lowercase kebab-case identifier (component, state, stable target, scenario, or axe rule ID).",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 100,
+      "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+    },
+    "semver": {
+      "type": "string",
+      "maxLength": 100,
+      "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)(?:-[0-9A-Za-z.-]+)?(?:\\+[0-9A-Za-z.-]+)?$"
+    },
+    "timestamp": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "viewport": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["width", "height"],
+      "properties": {
+        "width": { "type": "integer", "minimum": 1, "maximum": 10000 },
+        "height": { "type": "integer", "minimum": 1, "maximum": 10000 }
+      }
+    },
+    "locale": {
+      "type": "string",
+      "pattern": "^[a-z]{2,3}(?:-[A-Z]{2})?$"
+    },
+    "error": {
+      "description": "Execution error for a non-COMPLETED target. Must not contain secrets or full payloads.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["code", "message"],
+      "properties": {
+        "code": {
+          "type": "string",
+          "maxLength": 100,
+          "pattern": "^[A-Z][A-Z0-9_]*$"
+        },
+        "message": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1000
+        }
+      }
+    },
+    "nonCompletedTarget": {
+      "type": "object",
+      "properties": { "status": { "not": { "const": "COMPLETED" } } },
+      "required": ["status"]
+    },
+    "targetExecution": {
+      "description": "Execution record for one manifest component state.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["componentId", "stateId", "status"],
+      "properties": {
+        "componentId": { "$ref": "#/$defs/kebabId" },
+        "stateId": { "$ref": "#/$defs/kebabId" },
+        "status": {
+          "description": "COMPLETED: state reached and all configured checks ran. TARGET_MISSING: a declared stable target was absent. EXECUTION_ERROR: crash, timeout, or navigation failure without diagnosis. NOT_RUN: not attempted.",
+          "enum": ["COMPLETED", "TARGET_MISSING", "EXECUTION_ERROR", "NOT_RUN"]
+        },
+        "error": { "$ref": "#/$defs/error" },
+        "startedAt": { "$ref": "#/$defs/timestamp" },
+        "completedAt": { "$ref": "#/$defs/timestamp" }
+      },
+      "allOf": [
+        {
+          "if": {
+            "type": "object",
+            "properties": { "status": { "const": "COMPLETED" } },
+            "required": ["status"]
+          },
+          "then": {
+            "type": "object",
+            "properties": { "error": false }
+          },
+          "else": {
+            "type": "object",
+            "properties": { "error": true },
+            "required": ["error"]
+          }
+        },
+        {
+          "if": {
+            "type": "object",
+            "properties": { "status": { "const": "NOT_RUN" } },
+            "required": ["status"]
+          },
+          "then": {
+            "type": "object",
+            "properties": { "startedAt": false, "completedAt": false }
+          },
+          "else": {
+            "type": "object",
+            "properties": { "startedAt": true, "completedAt": true },
+            "required": ["startedAt", "completedAt"]
+          }
+        }
+      ]
+    },
+    "finding": {
+      "description": "One normalized finding. Identity = componentId + stateId + (ruleId | scenarioId) + stableTargetId, plus occurrence. selector and message are evidence only, never identity.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "findingType",
+        "componentId",
+        "stateId",
+        "targetMapping",
+        "occurrence",
+        "impact",
+        "message",
+        "evidenceRefs"
+      ],
+      "properties": {
+        "findingType": { "enum": ["AXE_RULE", "KEYBOARD_SCENARIO"] },
+        "componentId": { "$ref": "#/$defs/kebabId" },
+        "stateId": { "$ref": "#/$defs/kebabId" },
+        "ruleId": {
+          "description": "axe-core rule ID. AXE_RULE only.",
+          "$ref": "#/$defs/kebabId"
+        },
+        "scenarioId": {
+          "description": "Authored keyboard scenario ID from the manifest. KEYBOARD_SCENARIO only.",
+          "$ref": "#/$defs/kebabId"
+        },
+        "targetMapping": {
+          "description": "DECLARED: mapped to a manifest stable target. UNMAPPED: axe node could not be mapped and must be reviewed, never silently matched.",
+          "enum": ["DECLARED", "UNMAPPED"]
+        },
+        "stableTargetId": {
+          "description": "Declared data-testid value. Present only when targetMapping is DECLARED.",
+          "$ref": "#/$defs/kebabId"
+        },
+        "occurrence": {
+          "description": "1-based ordinal keeping repeated occurrences of the same identity distinct.",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10000
+        },
+        "impact": {
+          "description": "axe impact. axe null maps to unknown. Keyboard findings have no axe impact and use unknown unless a later contract version defines otherwise.",
+          "enum": ["critical", "serious", "moderate", "minor", "unknown"]
+        },
+        "message": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2000
+        },
+        "helpUrl": {
+          "description": "axe rule help link. AXE_RULE only.",
+          "type": "string",
+          "format": "uri",
+          "pattern": "^https://",
+          "maxLength": 2000
+        },
+        "selector": {
+          "description": "CSS selector of the affected node. Evidence only, never identity.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2000
+        },
+        "expected": {
+          "description": "Expected interaction outcome. KEYBOARD_SCENARIO only.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1000
+        },
+        "observed": {
+          "description": "Observed interaction outcome that diagnosed the failure. KEYBOARD_SCENARIO only.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1000
+        },
+        "evidenceRefs": {
+          "description": "Relative artifact paths (traces, screenshots). May be empty.",
+          "type": "array",
+          "maxItems": 50,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500,
+            "pattern": "^(?!/)(?!.*(?:^|/)\\.\\.(?:/|$))[A-Za-z0-9._/-]+$"
+          }
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "type": "object",
+            "properties": { "findingType": { "const": "AXE_RULE" } },
+            "required": ["findingType"]
+          },
+          "then": {
+            "type": "object",
+            "properties": {
+              "ruleId": true,
+              "scenarioId": false,
+              "expected": false,
+              "observed": false
+            },
+            "required": ["ruleId"]
+          },
+          "else": {
+            "type": "object",
+            "properties": {
+              "scenarioId": true,
+              "expected": true,
+              "observed": true,
+              "ruleId": false,
+              "helpUrl": false,
+              "targetMapping": { "const": "DECLARED" }
+            },
+            "required": ["scenarioId", "expected", "observed"]
+          }
+        },
+        {
+          "if": {
+            "type": "object",
+            "properties": { "targetMapping": { "const": "DECLARED" } },
+            "required": ["targetMapping"]
+          },
+          "then": {
+            "type": "object",
+            "properties": { "stableTargetId": true },
+            "required": ["stableTargetId"]
+          },
+          "else": {
+            "type": "object",
+            "properties": { "stableTargetId": false, "selector": true },
+            "required": ["selector"]
+          }
+        }
+      ]
+    }
+  }
+}

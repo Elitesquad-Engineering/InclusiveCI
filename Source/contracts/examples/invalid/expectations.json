@@ -1,0 +1,49 @@
+{
+  "invalid-missing-coverage.json": {
+    "layer": "semantic",
+    "rule": "COVERAGE_MISSING_TARGET",
+    "reason": "runStatus is COMPLETE but the manifest state legacy-debt/default has no execution record."
+  },
+  "invalid-unsupported-schema-version.json": {
+    "layer": "schema",
+    "instancePath": "/schemaVersion",
+    "keyword": "const",
+    "reason": "schemaVersion 2.0.0 is not the supported 1.0.0."
+  },
+  "invalid-malformed-sha.json": {
+    "layer": "schema",
+    "instancePath": "/commitSha",
+    "keyword": "pattern",
+    "reason": "commitSha is an abbreviated SHA, not 40 lowercase hex characters."
+  },
+  "invalid-missing-side.json": {
+    "layer": "schema",
+    "instancePath": "",
+    "keyword": "required",
+    "missingProperty": "side",
+    "reason": "Required side property is absent."
+  },
+  "invalid-finding-on-non-completed-target.json": {
+    "layer": "semantic",
+    "rule": "FINDING_ON_NON_COMPLETED_TARGET",
+    "reason": "A button-name finding references payment-button/default, which is TARGET_MISSING."
+  },
+  "invalid-duplicate-occurrence.json": {
+    "layer": "semantic",
+    "rule": "DUPLICATE_FINDING_OCCURRENCE",
+    "reason": "Two findings share identity payment-button/default/button-name/payment-button with occurrence 1."
+  },
+  "invalid-error-on-completed-target.json": {
+    "layer": "schema",
+    "instancePath": "/targets/0/error",
+    "keyword": "false schema",
+    "reason": "A COMPLETED target carries an error object."
+  },
+  "invalid-unknown-property.json": {
+    "layer": "schema",
+    "instancePath": "/findings/0",
+    "keyword": "additionalProperties",
+    "additionalProperty": "fingerprint",
+    "reason": "Scanner findings must not carry a fingerprint or any undeclared property."
+  }
+}
