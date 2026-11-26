@@ -1,15 +1,15 @@
 # InclusiveCI component harness
 
-A standalone React + TypeScript application providing controlled accessibility fixtures. Place this entire folder at `examples/component-harness/` in your InclusiveCI repository. It is the application under test, not the InclusiveCI dashboard or scanner service.
+A standalone React + TypeScript application providing controlled accessibility fixtures. This folder lives at `Source/examples/component-harness/` in the InclusiveCI repository. It is the application under test, not the InclusiveCI dashboard or scanner service.
 
 ## Requirements and startup
 
-Use Node.js 24 LTS and npm. No API keys, external services, database, or paid subscription are needed.
+Use Node.js 22.12 or newer (Node 24 LTS recommended) and npm. No API keys, external services, database, or paid subscription are needed.
 
 From the repository root:
 
 ```bash
-cd examples/component-harness
+cd Source/examples/component-harness
 npm ci
 npm run dev
 ```
@@ -95,4 +95,10 @@ Project source licensing will follow the team's repository licensing decision; n
 
 ## Starter verification status
 
-TypeScript type checking and Vite production build completed successfully when this package was prepared. Eleven Playwright fixture tests are included but browser execution was blocked by the preparation environment's browser/process restrictions. Run `npx playwright install chromium` and `npm test` locally before treating browser behavior as verified. The optional `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH` environment variable can select an already-installed compatible Chromium; leave it unset for the standard managed browser.
+Verified locally on November 25, 2026 with Node v26.12.1, npm 11.20.0, Playwright 1.65.1, and Playwright-managed Chromium 159.0.8154.6:
+
+- `npx tsc --noEmit` and `npm run build` passed.
+- `npm test` passed 11 of 11 fixture tests against the Vite development server.
+- A temporary, uncommitted smoke test against `npm run build` plus `vite preview` passed 6 of 6 checks: readiness attribute, zero baseline axe violations, button-name detection, baseline modal focus wrap and Escape restoration, modal-focus escape, and tooltip keyboard behavior. The committed suite does not cover the production bundle.
+
+Not verified: browsers other than Chromium, Node 22.12 and Node 24, and any CI environment. A passing suite means the fixtures behave as documented, including their deliberate defects. It does not mean the broken fixtures are accessible. The optional `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH` environment variable can select an already-installed compatible Chromium; leave it unset for the standard managed browser.

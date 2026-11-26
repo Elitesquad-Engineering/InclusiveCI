@@ -61,10 +61,29 @@ function ConfirmationModal() {
       dialog.current?.showModal();
     }
   }
+  // showModal() makes the page inert, but Chromium lets Tab leave the dialog edges for browser UI.
+  // Wrap focus at the first and last controls so it stays inside the dialog.
+  function containFocus(event: React.KeyboardEvent<HTMLDialogElement>) {
+    if (event.key !== 'Tab') return;
+    const focusable = Array.from(event.currentTarget.querySelectorAll<HTMLElement>(
+      'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])'
+    )).filter(element => !element.matches(':disabled'));
+    if (focusable.length === 0) return;
+    const first = focusable[0];
+    const last = focusable[focusable.length - 1];
+    if (event.shiftKey && document.activeElement === first) {
+      event.preventDefault();
+      last.focus();
+    } else if (!event.shiftKey && document.activeElement === last) {
+      event.preventDefault();
+      first.focus();
+    }
+  }
   return <section aria-labelledby="modal-title" data-component-id="confirmation-modal">
     <h2 id="modal-title">Confirmation dialog</h2><p>Open the dialog, navigate with Tab, and close it with Escape or Cancel.</p>
     <button type="button" ref={opener} data-testid="modal-trigger" onClick={open}>Review payment</button>
     <dialog ref={dialog} aria-labelledby="dialog-title" aria-describedby="dialog-description"
+      onKeyDown={fixture === 'modal-focus' ? undefined : containFocus}
       onClose={() => opener.current?.focus()}>
       <h2 id="dialog-title">Confirm demonstration payment</h2>
       <p id="dialog-description">This is a test. No payment will be processed.</p>
