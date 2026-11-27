@@ -1,0 +1,32 @@
+# No secrets here. Every credential comes from environment variables (see Source/backend/README.md).
+server:
+  address: 127.0.0.1
+
+spring:
+  application:
+    name: inclusiveci-backend
+  datasource:
+    url: jdbc:postgresql://${INCLUSIVECI_DB_HOST}:${INCLUSIVECI_DB_PORT}/${INCLUSIVECI_DB_NAME}
+    username: ${INCLUSIVECI_DB_APP_USER}
+    password: ${INCLUSIVECI_DB_APP_PASSWORD}
+    hikari:
+      # tables live in schema inclusiveci; sets the search_path of every pooled connection
+      schema: inclusiveci
+  flyway:
+    user: ${INCLUSIVECI_DB_MIGRATOR_USER}
+    password: ${INCLUSIVECI_DB_MIGRATOR_PASSWORD}
+    schemas: inclusiveci
+    clean-disabled: true
+  servlet:
+    multipart:
+      max-file-size: 1MB
+      max-request-size: 2560KB
+
+inclusiveci:
+  contracts-dir: ${INCLUSIVECI_CONTRACTS_DIR:../contracts}
+  # at least 32 characters; when unset or shorter every operator call is rejected with 401
+  operator-token: ${INCLUSIVECI_OPERATOR_TOKEN:}
+  github:
+    app-id: ${INCLUSIVECI_GITHUB_APP_ID:}
+    private-key-path: ${INCLUSIVECI_GITHUB_PRIVATE_KEY_PATH:}
+    api-url: ${INCLUSIVECI_GITHUB_API_URL:https://api.github.com}

@@ -174,9 +174,12 @@ class ArchitectureTest {
 
   @Test
   void noSpringPersistenceOrBannedBuildDependencies() throws IOException {
-    List<Path> all = javaFiles(mainJava(), true);
+    // Durable-integration Req 1.3/1.4: Spring is allowed in the application modules, but the whole
+    // findingevaluation tree (comparison, policy and their json adapters) stays Spring/JDBC-free.
+    List<Path> all = javaFiles(mainJava().resolve(BASE_PKG_PATH + "/findingevaluation"), true);
     assertTrue(all.size() >= 50, "scan found only " + all.size() + " main files");
-    Pattern banned = Pattern.compile("\\b(org\\.springframework|java\\.sql|jakarta\\.persistence)\\b");
+    Pattern banned =
+        Pattern.compile("\\b(org\\.springframework|java\\.sql|javax\\.sql|jakarta)\\b");
     List<String> problems = new ArrayList<>();
     for (Path f : all) {
       Matcher m = banned.matcher(strip(read(f)));
@@ -191,7 +194,7 @@ class ArchitectureTest {
       seen++;
       String id = a.group(1).toLowerCase();
       assertFalse(
-          id.matches(".*(spring|hibernate|jpa|postgres|jqwik).*"), "banned artifactId: " + id);
+          id.matches(".*(hibernate|jpa|jqwik|redis|kafka).*"), "banned artifactId: " + id);
     }
     assertTrue(seen > 0, "no artifactIds found in pom.xml");
   }
