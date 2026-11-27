@@ -196,6 +196,96 @@ class ArchitectureTest {
     assertTrue(seen > 0, "no artifactIds found in pom.xml");
   }
 
+  // ---- PT18: policy core (Req 1.3, 1.4, 9.2) ----
+
+  private static final String POLICY_PKG_PATH = BASE_PKG_PATH + "/findingevaluation/policy";
+  private static final List<String> EXPECTED_POLICY_FILES =
+      List.of(
+          "PolicyEvaluator.java",
+          "PolicySnapshot.java",
+          "PolicyDecision.java",
+          "PolicyReason.java",
+          "PolicyOutcome.java",
+          "ReasonSeverity.java",
+          "ReasonCode.java",
+          "CheckPresenter.java",
+          "CheckPresentation.java");
+  private static final Pattern COMPARISON_JSON_REF =
+      Pattern.compile("\\bedu\\.sjsu\\.inclusiveci\\.findingevaluation\\.comparison\\.json\\b");
+  private static final Pattern POLICY_REF =
+      Pattern.compile("\\bedu\\.sjsu\\.inclusiveci\\.findingevaluation\\.policy\\b");
+
+  /** Policy core files (directly in policy/, excluding policy/json/), failing closed if absent. */
+  private static List<Path> policyCoreFiles() throws IOException {
+    Path policy = mainJava().resolve(POLICY_PKG_PATH);
+    assertTrue(Files.isDirectory(policy), "policy core directory missing: " + policy);
+    List<Path> files = javaFiles(policy, false);
+    assertTrue(files.size() >= 9, "scan found only " + files.size() + " policy core files");
+    List<String> names = files.stream().map(p -> p.getFileName().toString()).toList();
+    assertTrue(names.containsAll(EXPECTED_POLICY_FILES), "policy core files missing: " + names);
+    return files;
+  }
+
+  @Test
+  void policyCoreUsesNoForbiddenImportsOrQualifiedNames() throws IOException {
+    List<String> problems = new ArrayList<>();
+    for (Path f : policyCoreFiles()) {
+      for (String v : violations(read(f))) {
+        problems.add(f.getFileName() + ": " + v);
+      }
+    }
+    assertTrue(problems.isEmpty(), "forbidden references in policy core: " + problems);
+  }
+
+  @Test
+  void policyCoreDoesNotDependOnComparisonJson() throws IOException {
+    List<String> problems = new ArrayList<>();
+    for (Path f : policyCoreFiles()) {
+      Matcher m = COMPARISON_JSON_REF.matcher(strip(read(f)));
+      while (m.find()) problems.add(f.getFileName() + ": " + m.group());
+    }
+    assertTrue(problems.isEmpty(), "policy core references comparison.json: " + problems);
+    assertTrue(COMPARISON_JSON_REF.matcher("import edu.sjsu.inclusiveci.findingevaluation.comparison.json.StrictJson;").find());
+    assertFalse(COMPARISON_JSON_REF.matcher("import edu.sjsu.inclusiveci.findingevaluation.comparison.Side;").find());
+  }
+
+  @Test
+  void comparisonPackagesDoNotDependOnPolicy() throws IOException {
+    Path core = mainJava().resolve(CORE_PKG_PATH);
+    Path json = core.resolve("json");
+    assertTrue(Files.isDirectory(json), "comparison json directory missing: " + json);
+    List<Path> coreFiles = javaFiles(core, false);
+    List<Path> jsonFiles = javaFiles(json, false);
+    assertTrue(coreFiles.size() >= 40, "scan found only " + coreFiles.size() + " core files");
+    assertTrue(jsonFiles.size() >= 10, "scan found only " + jsonFiles.size() + " json files");
+    List<String> problems = new ArrayList<>();
+    for (Path f : Stream.concat(coreFiles.stream(), jsonFiles.stream()).toList()) {
+      Matcher m = POLICY_REF.matcher(strip(read(f)));
+      while (m.find()) problems.add(f.getFileName() + ": " + m.group());
+    }
+    assertTrue(problems.isEmpty(), "comparison references policy: " + problems);
+    assertTrue(POLICY_REF.matcher("import edu.sjsu.inclusiveci.findingevaluation.policy.*;").find());
+    assertTrue(POLICY_REF.matcher("x = edu.sjsu.inclusiveci.findingevaluation.policy.json.W.f();").find());
+  }
+
+  @Test
+  void mainWideScanIncludesPolicyJson() throws IOException {
+    Path policyJson = mainJava().resolve(POLICY_PKG_PATH + "/json");
+    assertTrue(Files.isDirectory(policyJson), "policy json directory missing: " + policyJson);
+    List<Path> all = javaFiles(mainJava(), true);
+    List<Path> jsonFiles = javaFiles(policyJson, false);
+    assertFalse(jsonFiles.isEmpty(), "no policy json files found");
+    assertTrue(all.containsAll(jsonFiles), "main-wide scan misses policy json files");
+  }
+
+  @Test
+  void policyCoreHasNoHelperClasses() throws IOException {
+    for (Path f : policyCoreFiles()) {
+      String name = f.getFileName().toString().replace(".java", "");
+      assertFalse(name.matches(".*(Util|Utils|Helper)$"), "helper-style class: " + name);
+    }
+  }
+
   @Test
   void onlyEvidenceValidatorConstructsValidatedSideEvidence() throws IOException {
     List<String> users = new ArrayList<>();

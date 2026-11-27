@@ -36,24 +36,24 @@ import org.junit.jupiter.api.Test;
  * SHA-256 of every file so any edit is detected. repository id and pull request number are
  * placeholders (1); there is no GitHub pull request behind this evidence.
  */
-class JsonComparisonRealEvidenceT14Test {
+public class JsonComparisonRealEvidenceT14Test {
 
-  static final String R0 = "2bf8956f8e113920293bf7fb6825b55e04c7cf9c";
-  static final String R1 = "91aaf89f5d8f6e02a0133969c6df9730207fa396";
-  static final String R2 = "550e3550303c678a1ea98a0a57e86a572075961b";
-  static final String RUN_A = "f640d5a3-a493-47f5-b35a-8ca96bc4106d";
-  static final String RUN_B = "c3c13639-0bf4-498b-89b6-015f81101347";
+  public static final String R0 = "2bf8956f8e113920293bf7fb6825b55e04c7cf9c";
+  public static final String R1 = "91aaf89f5d8f6e02a0133969c6df9730207fa396";
+  public static final String R2 = "550e3550303c678a1ea98a0a57e86a572075961b";
+  public static final String RUN_A = "f640d5a3-a493-47f5-b35a-8ca96bc4106d";
+  public static final String RUN_B = "c3c13639-0bf4-498b-89b6-015f81101347";
   static final String MANIFEST_SHA256 =
       "80fe7a0103b55f5c482cba8aeda56f9a2911bc68b51646ef7e530db9911af2ac";
   /** Recorded independently by the earlier canonical verification at 3b86881 and 1e188c0. */
   static final String CONFIGURATION_HASH =
       "a625d0150f4e5c9e2e7f974d0a7ea4156b9f044ef9d0c578bab837c307e9b3fd";
   /** The scanner revision is the trusted checkout's HEAD when the scans ran (R0). */
-  static final String SCANNER_REVISION = R0;
+  public static final String SCANNER_REVISION = R0;
 
-  static final String FP_BUTTON_NAME =
+  public static final String FP_BUTTON_NAME =
       "fp1:220be5f653a45adeb455b834091c2baa9a3b5314b7e15b0614ded5a936c16e42";
-  static final String FP_LEGACY_LABEL =
+  public static final String FP_LEGACY_LABEL =
       "fp1:e5b4a7781dc935f5677d9fd22d613028390e66f916f57921ec9af0a036bdaee4";
 
   static final Map<String, String> PINNED_SHA256 =
@@ -84,26 +84,26 @@ class JsonComparisonRealEvidenceT14Test {
     }
   }
 
-  static SideDocuments side(String dir) {
+  public static SideDocuments side(String dir) {
     return new SideDocuments(resource(dir + "/scan-result.json"), resource(dir + "/provenance.json"));
   }
 
-  static ExpectedComparison expected(String runId, String baseSha, String headSha, String scannerRevision) {
+  public static ExpectedComparison expected(String runId, String baseSha, String headSha, String scannerRevision) {
     return new ExpectedComparison(
         1L, 1, runId, 1, BaseSelection.MERGE_BASE, baseSha, headSha, MANIFEST_SHA256,
         CONFIGURATION_HASH, scannerRevision);
   }
 
-  static ComparisonResult compare(ExpectedComparison expected, SideDocuments base, SideDocuments head) {
+  public static ComparisonResult compare(ExpectedComparison expected, SideDocuments base, SideDocuments head) {
     return new JsonComparisonAdapter()
         .compare(expected, base, head, ContractFiles.manifestBytes(), ContractFiles.schemas());
   }
 
-  static ComparisonResult runA() {
+  public static ComparisonResult runA() {
     return compare(expected(RUN_A, R0, R1, SCANNER_REVISION), side("A-base"), side("A-head"));
   }
 
-  static ComparisonResult runB() {
+  public static ComparisonResult runB() {
     return compare(expected(RUN_B, R1, R2, SCANNER_REVISION), side("B-base"), side("B-head"));
   }
 

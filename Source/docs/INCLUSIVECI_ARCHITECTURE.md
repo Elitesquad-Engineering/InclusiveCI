@@ -1,6 +1,6 @@
 # InclusiveCI — Complete Architecture Reference
 
-**Document status:** Living reference. Updated 2026-11-26. Describes the implementation on branch `Praneeth_dev` through the T14 real-evidence checkpoint (comparator committed in `b5f6c15` and `2bf8956`; T14 in the following commit).
+**Document status:** Living reference. Updated 2026-11-26. Describes branch `Praneeth_dev` through the policy-evaluator checkpoint: comparator (`b5f6c15`, `2bf8956`), T14 real evidence (`1a231f6`), policy evaluator (the following commit).
 **Purpose:** Self-contained technical reference for any engineer or AI agent taking over this codebase. No prior context is assumed.
 **Team:** CMPE 272 Team Elitesquad — Praneeth Kalangi, Arti Nalawade, Navya Illa, Andrew Byi.
 **Repository:** `https://github.com/Elitesquad-Engineering/InclusiveCI.git`
@@ -27,8 +27,9 @@ A passing check means *no new blocking finding was detected in the selected, com
 | Component harness (React + fixtures + 11 tests) | ✅ Complete, committed |
 | Contracts (schemas 2.0.0 + manifest + validator + 39 tests) | ✅ Complete, committed |
 | Scanner (one-revision, self-tests, output safety) | ✅ Complete, committed, canonically verified |
-| Backend comparator (Java 21, pure engine + adapter) | ✅ All mandatory tasks (1–11, incl. 4.7) done, plus local T14 on real canonical evidence; 668 tests pass on Java 21 |
-| Policy evaluator, ingestion API, persistence | ❌ Not started |
+| Backend comparator (Java 21, pure engine + adapter) | ✅ All mandatory tasks (1–11, incl. 4.7) done, plus local T14 on real canonical evidence; 771 tests pass on Java 21 |
+| Policy evaluator (pure Java, provisional MVP policy) | ✅ Tasks 1–6 done; included in the 771 tests (§6.10) |
+| Ingestion API, persistence | ❌ Not started |
 | GitHub Check publication, Actions workflow | ❌ Not started (`.github` is a 0-byte file, blocking) |
 | Frontend dashboard, Keycloak, Compose | ❌ Not started |
 
@@ -60,7 +61,7 @@ A passing check means *no new blocking finding was detected in the selected, com
                     └───────────────────────┬─────────────────────────┘
                                             │ (planned)
                     ┌───────────────────────▼─────────────────────────┐
-                    │ Policy evaluator → GitHub Check publication       │
+                    │ Policy evaluator ✅ → GitHub Check publication ❌   │
                     │  (NOT IMPLEMENTED)                                │
                     └───────────────────────────────────────────────────┘
 ```
@@ -205,7 +206,7 @@ cd Source/scanner  && npm run scan -- --context <file> --out <dir> \
 
 ## 6. Module 4 — Backend comparator (`Source/backend/`)
 
-**Runtime:** Java 21 (Temurin 21.0.13.1), Maven 3.10.2 via pinned wrapper (distribution sha256 `7d69999d218e025cf1c14691ba748a09706e47999bd505009403cef9d757c2df`). Dependencies: jackson-databind 2.22.4, networknt json-schema-validator 2.0.8, junit-jupiter 5.14.4. **No Spring, no database, no HTTP.** jqwik was removed (its 1.10.2 release embeds an anti-AI-agent message). 668 tests pass (see §6.7).
+**Runtime:** Java 21 (Temurin 21.0.13.1), Maven 3.10.2 via pinned wrapper (distribution sha256 `7d69999d218e025cf1c14691ba748a09706e47999bd505009403cef9d757c2df`). Dependencies: jackson-databind 2.22.4, networknt json-schema-validator 2.0.8, junit-jupiter 5.14.4. **No Spring, no database, no HTTP.** jqwik was removed (its 1.10.2 release embeds an anti-AI-agent message). 771 tests pass (see §6.7).
 
 ### 6.1 Package architecture (enforced by test)
 
@@ -269,7 +270,7 @@ Both sides are processed fully; all problems from both are collected; the engine
 
 networknt 2.0.8 applies `minimum`/`maximum` to `BigDecimal`-node values beyond long range using only the low 64 bits, so `attempt: 18446744073709551666.0` passed the schema when parsed as a decimal. The fix (Task 4.7, architect-approved): `StrictJson` parses decimals **exactly** as BigDecimal (never via double; limits: document 4 MiB, number 64 chars, depth 64, string 64 Ki); `IntegerNormalization` runs **before** schema conformance and converts integral decimals at the contract's integer locations only (`/attempt`, `/repository/id`, `/pullRequestNumber`, `/environment/viewport/{width,height}`, `/findings/*/occurrence`; manifest: viewport) into exact Int/Long/BigInteger nodes. Values outside the numeric limits (precision ≤ 40, |scale| ≤ 20, integer digits ≤ 40) are rejected as `INPUT_NUMBER_OUT_OF_LIMITS` before any expensive conversion. Provenance and all other locations are never normalized. The manifest's sha256 is always computed from the original bytes.
 
-### 6.7 Test status (668 tests, 0 failures, 0 errors, 0 skipped)
+### 6.7 Test status (771 tests, 0 failures, 0 errors, 0 skipped)
 
 Key suites: DomainRecords 129, CompatibilityChecker 58, JsonComparisonFacade 52 (T12/T13/T-INV), EvidenceValidatorContractExamples 52 (all 11 invalid examples × both slots), IntegralNumberRoundTrip 44, Fingerprinter 27, EvidenceValidatorRules 26 (T19 per-rule), ExpectedComparison 26, ContractExamplesParsing 19, Classifier 14, CoverageAnalyzer 11, ComparisonEngineGapScenarios 10 (T4/T5), JsonComparisonAdapter 10, ComparisonEngineMatchingScenarios 10 (T8/T9/T10), ComparisonEngineScenarios 5 (T1/T2/T3/T7/T11), JsonComparisonRegressionT15 5 (T15), ArchitectureTest 6 (T-ARCH), plus mapper/strictness suites. 31 test classes in total.
 
@@ -309,6 +310,34 @@ Byte-identical copies of the eight `scan-result.json`/`provenance.json` files li
 
 The evidence files themselves (axe JSON, screenshots) are not copied; the comparator never reads evidence bytes.
 
+
+### 6.10 Policy evaluator (`edu.sjsu.inclusiveci.findingevaluation.policy`)
+
+Pure Java, same purity rules as the comparator core (enforced by `ArchitectureTest`). `PolicyEvaluator.evaluate(ComparisonResult, PolicySnapshot)` returns a `PolicyDecision` with outcome **PASS**, **BLOCK** or **INCONCLUSIVE**, ordered reasons and per-severity counts. It never reclassifies findings, never calls the comparator, and `ComparisonResult` still has no pass/fail field. Spec: `.kiro/specs/policy-evaluator/`.
+
+Algorithm: (1) unsupported `comparatorVersion`/`fingerprintVersion` → INCONCLUSIVE `RESULT_UNSUPPORTED_VERSION`; (2) result-level consistency only (counts, `decisionInputsComplete` formula, status vs problems/coverage/findings) → INCONCLUSIVE `RESULT_INCONSISTENT`; (3) reasons; (4) sort; (5) outcome: any INCONCLUSIVE reason → INCONCLUSIVE, else any BLOCKING → BLOCK, else PASS. PASS is possible only with `COMPARABLE_COMPLETE` and `decisionInputsComplete` true.
+
+**Provisional engineering defaults (architect-approved P1–P8 for the MVP; not professor requirements; need team approval):**
+
+| Input | Reason | Effect |
+|---|---|---|
+| NEW axe, impact critical / serious / unknown (P1) | `NEW_AXE_BLOCKING_IMPACT` | BLOCK |
+| NEW keyboard failure, any impact (P4) | `NEW_KEYBOARD_FAILURE` | BLOCK |
+| NEW axe, moderate / minor (P5) | `NEW_AXE_NON_BLOCKING_IMPACT` | warning |
+| EXISTING, WORSENED (P3) | `EXISTING_IMPACT_WORSENED` | warning |
+| EXISTING / RESOLVED | `EXISTING_FINDING` / `RESOLVED_FINDING` | info |
+| INVALID_INPUT / INCOMPATIBLE (per problem; code, field, side only) | `COMPARISON_INVALID_INPUT` / `COMPARISON_INCOMPATIBLE` | INCONCLUSIVE |
+| coverage gap (P8: distinct reasons) | `COVERAGE_EXECUTION_ERROR` / `COVERAGE_TARGET_MISSING` / `COVERAGE_NOT_RUN` / `COVERAGE_GAP` | INCONCLUSIVE |
+| UNVERIFIED / AMBIGUOUS / UNMAPPED | `FINDING_*` | INCONCLUSIVE |
+
+P2: incomplete evidence overrides BLOCK to INCONCLUSIVE, but confirmed blocking findings stay listed and are stated in the Check title. P6: INCONCLUSIVE maps to `completed`/`failure`, never `neutral`/`skipped` (required checks can treat those as successful). P7: exceptions/waivers deferred. The only tunable is `PolicySnapshot.blockingAxeImpacts`; `PolicySnapshot.DEFAULT` is `inclusiveci-default` 0.1.0.
+
+**Output.** `PolicyDecisionJsonWriter` (canonical JSON, same rules as `ResultJsonWriter`). `CheckPresenter` → `CheckPresentation(status, conclusion, title, summary)`: PASS `success`, BLOCK and INCONCLUSIVE `failure` with distinct titles. The summary renders only enum names, counts, IDs, fingerprints and reason/problem codes, fields and sides; every value is treated as untrusted (control characters replaced, bounded to 120 characters, Markdown-escaped, only inside table cells). Problem values, messages, selectors, help URLs and evidence paths are never copied. At most 50 reasons are listed, BLOCKING first, with per-severity omitted counts; severity counts cover all reasons; title ≤ 255 (design choice), summary ≤ 65,535 (GitHub limit).
+
+**Real T14 through the evaluator:** run A → BLOCK (`button-name` NEW critical; legacy `label` info); run B → INCONCLUSIVE (`COVERAGE_TARGET_MISSING`, `FINDING_UNVERIFIED`, no RESOLVED); swapped slots / mixed runs → INCONCLUSIVE (`COMPARISON_INCOMPATIBLE`).
+
+**Tests:** 103 new (domain 30, rules 30, presenter 16, JSON writer 8, smoke 5, real evidence 5, order independence 4, ArchitectureTest +5), including 20-seed shuffle determinism and marker-based leak tests.
+
 ---
 
 ## 7. Trust boundaries
@@ -333,8 +362,8 @@ The evidence files themselves (axe JSON, screenshots) are not copied; the compar
 | 2. Actions workflow scans both revisions with the same trusted scanner, separate `--out` per side | ❌ planned (blocked: `.github` is a 0-byte file) |
 | 3. Scanner emits contract-valid canonical results + provenance + evidence per side | ✅ done (verified at `1e188c0`) |
 | 4. Backend ingests both sides (idempotent, conflict-rejecting) | ❌ planned |
-| 5. Comparator validates + classifies | ✅ done (adapter + engine, 668 tests; T14 proven locally on real canonical scans, §6.9) |
-| 6. Policy evaluation over `ComparisonResult` (New serious/critical blocks; Existing visible; incomplete → error) | ❌ planned |
+| 5. Comparator validates + classifies | ✅ done (adapter + engine; T14 proven locally on real canonical scans, §6.9) |
+| 6. Policy evaluation over `ComparisonResult` | ✅ done locally (§6.10): PASS / BLOCK / INCONCLUSIVE plus a `CheckPresentation`; not yet wired to ingestion or GitHub |
 | 7. GitHub Check publication (outbox, stored Check Run ID, retry/reconcile) | ❌ planned |
 | 8. Demo: real PR — new `button-name` blocks, fix passes, legacy stays Existing, wrapper no false New, missing target errors | ⚠️ partial: the local comparison half is done (T14, §6.9); no GitHub PR, workflow, policy or Check exists yet |
 
@@ -370,7 +399,7 @@ npm run self-test -- --diagnostic                  # 9/9 PASSED
 
 # Backend (Java 21 required — set JAVA_HOME)
 export JAVA_HOME="$(/usr/libexec/java_home -v 21)"
-cd Source/backend && ./mvnw verify                 # 668 tests
+cd Source/backend && ./mvnw verify                 # 771 tests
 ```
 
 ### 10.2 Invariants you must never break
@@ -389,7 +418,7 @@ cd Source/backend && ./mvnw verify                 # 668 tests
 1. (Done) Backend tasks 9.9, 10, 11 are complete (§6.8).
 2. (Done) Task 9–11 work committed in `2bf8956`.
 3. (Done locally) T14: canonical BASE/HEAD scans of two local demo revisions compared through the adapter (§6.9). Still to do: the same flow driven by a real GitHub pull request.
-4. Implement the policy evaluator over `ComparisonResult` (initial proposal: New serious/critical axe + New keyboard failures block; Existing visible; execution errors fail closed).
+4. (Done) Policy evaluator over `ComparisonResult` (§6.10); P1–P8 still need team approval.
 5. Minimal ingestion + persistence (idempotent per (run, attempt, side); identical repeat accepted, conflict rejected).
 6. GitHub Check publication (outbox, stored Check Run ID, bounded retry, reconcile after ambiguous create).
 7. Replace the `.github` file with `.github/workflows/` (needs team coordination — a teammate created the file) and add the Actions workflow.
