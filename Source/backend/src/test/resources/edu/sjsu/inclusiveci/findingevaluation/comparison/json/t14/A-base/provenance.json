@@ -1,0 +1,149 @@
+{
+  "provenanceVersion": "1.1.0",
+  "mode": "canonical",
+  "relaxedCanonicalPreconditions": [],
+  "scanner": {
+    "name": "inclusiveci-scanner",
+    "version": "0.1.0",
+    "revision": "2bf8956f8e113920293bf7fb6825b55e04c7cf9c",
+    "trustedTreeClean": true,
+    "trustedTreeProblems": []
+  },
+  "dependencies": {
+    "lockfileSha256": "d2f3e92d58502da880a818dd5c13dd821fb4665c2eeaa48ce5d94c0089b61914",
+    "installedTreeVerified": false,
+    "requirement": "npm ci from committed lockfile in a trusted environment"
+  },
+  "build": {
+    "kind": "scanner-build",
+    "commitSha": "2bf8956f8e113920293bf7fb6825b55e04c7cf9c",
+    "applicationPath": "Source/examples/component-harness",
+    "treeId": "f2332c933681ea38cb1a7a0e8a7bc96a6979fc25",
+    "commands": [
+      "(cd Source/examples/component-harness && npm ci --no-audit --no-fund)",
+      "(cd Source/examples/component-harness && npm run build)"
+    ],
+    "distTreeHashBefore": "8850857849ae16c2e87c040fd30116200db24ccc289bd1282365a1e4039eabe0",
+    "distTreeHashAfter": "8850857849ae16c2e87c040fd30116200db24ccc289bd1282365a1e4039eabe0"
+  },
+  "npmVersion": "11.20.0",
+  "axeCoreVersionSource": "testEngine",
+  "configuration": {
+    "scanner": {
+      "name": "inclusiveci-scanner",
+      "version": "0.1.0"
+    },
+    "manifestSha256": "80fe7a0103b55f5c482cba8aeda56f9a2911bc68b51646ef7e530db9911af2ac",
+    "environment": {
+      "browser": "chromium",
+      "viewport": {
+        "width": 1280,
+        "height": 800
+      },
+      "locale": "en-US"
+    },
+    "axe": {
+      "options": {
+        "resultTypes": [
+          "violations"
+        ]
+      },
+      "scope": "component-root"
+    },
+    "timeouts": {
+      "navigationMs": 30000,
+      "readinessMs": 10000,
+      "observeMs": 2000,
+      "checkMs": 60000
+    },
+    "tabBound": {
+      "extra": 2,
+      "cap": 100
+    },
+    "preparations": [
+      {
+        "key": "confirmation-modal/default",
+        "description": "No action; the page is scanned as loaded."
+      },
+      {
+        "key": "confirmation-modal/modal-open",
+        "description": "click() on modal-trigger; postcondition: the component dialog element has the open attribute."
+      },
+      {
+        "key": "email-field/default",
+        "description": "No action; the page is scanned as loaded."
+      },
+      {
+        "key": "help-tooltip/default",
+        "description": "No action; the page is scanned as loaded."
+      },
+      {
+        "key": "help-tooltip/tooltip-open",
+        "description": "hover() on tooltip-trigger; postcondition: an element with role tooltip inside the component is visible."
+      },
+      {
+        "key": "legacy-debt/default",
+        "description": "No action; the page is scanned as loaded."
+      },
+      {
+        "key": "payment-button/default",
+        "description": "No action; the page is scanned as loaded."
+      }
+    ],
+    "scenarios": [
+      {
+        "scenarioId": "modal-focus-contained",
+        "description": "Enter opens the dialog; n Tab and n Shift+Tab keep focus inside it; Escape closes it and restores focus to modal-trigger."
+      },
+      {
+        "scenarioId": "payment-button-keyboard-activation",
+        "description": "Tab until payment-button is focused; Enter, then Space, each increase payment-status by exactly 1."
+      },
+      {
+        "scenarioId": "tooltip-keyboard-open",
+        "description": "Tab until tooltip-trigger is focused; a role=tooltip element inside the component becomes visible; Escape removes it."
+      }
+    ]
+  },
+  "configurationHash": "a625d0150f4e5c9e2e7f974d0a7ea4156b9f044ef9d0c578bab837c307e9b3fd",
+  "withheldDiagnoses": [],
+  "evidenceFiles": [
+    "evidence/confirmation-modal/default/axe.json",
+    "evidence/confirmation-modal/modal-open/axe.json",
+    "evidence/email-field/default/axe.json",
+    "evidence/help-tooltip/default/axe.json",
+    "evidence/help-tooltip/tooltip-open/axe.json",
+    "evidence/legacy-debt/default/axe.json",
+    "evidence/payment-button/default/axe.json"
+  ],
+  "evidenceDigests": [
+    {
+      "path": "evidence/confirmation-modal/default/axe.json",
+      "sha256": "bb27cb1dd538ad1131e31ead1b774801fc9bbac823ca565742f5dee4a9de5422"
+    },
+    {
+      "path": "evidence/confirmation-modal/modal-open/axe.json",
+      "sha256": "fec936623cc89052c13b42192a340f8186f13c62493b2371945863b060531bff"
+    },
+    {
+      "path": "evidence/email-field/default/axe.json",
+      "sha256": "12861caf9aa48dc43db61ef12e6f8a92ea1d6736e0d10b364303f63ed505f851"
+    },
+    {
+      "path": "evidence/help-tooltip/default/axe.json",
+      "sha256": "deda65d2500c13430c221e81a3dcc7188cf353df95a6c972f003982b15605ac4"
+    },
+    {
+      "path": "evidence/help-tooltip/tooltip-open/axe.json",
+      "sha256": "42b43bb2c39aed8339df09201d3a4b27f32325e425035b40de0c5ff8b4599416"
+    },
+    {
+      "path": "evidence/legacy-debt/default/axe.json",
+      "sha256": "d668e5535dccf1f8debad97a6c53b3fef50f31798c346b8da6f1b063f5509e10"
+    },
+    {
+      "path": "evidence/payment-button/default/axe.json",
+      "sha256": "6252ca44ccbd7b9f4215f80ebf6b96e6589d62dd2beb1c25fb0260aef0c83821"
+    }
+  ]
+}

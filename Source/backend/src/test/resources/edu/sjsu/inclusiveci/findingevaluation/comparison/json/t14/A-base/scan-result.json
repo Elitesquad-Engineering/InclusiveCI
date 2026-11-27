@@ -1,0 +1,175 @@
+{
+  "schemaVersion": "2.0.0",
+  "runId": "f640d5a3-a493-47f5-b35a-8ca96bc4106d",
+  "attempt": 1,
+  "repository": {
+    "id": 1,
+    "fullName": "Elitesquad-Engineering/InclusiveCI"
+  },
+  "pullRequestNumber": 1,
+  "side": "BASE",
+  "commitSha": "2bf8956f8e113920293bf7fb6825b55e04c7cf9c",
+  "comparison": {
+    "baseSelection": "MERGE_BASE",
+    "baseSha": "2bf8956f8e113920293bf7fb6825b55e04c7cf9c",
+    "headSha": "91aaf89f5d8f6e02a0133969c6df9730207fa396"
+  },
+  "scanner": {
+    "name": "inclusiveci-scanner",
+    "version": "0.1.0",
+    "revision": "2bf8956f8e113920293bf7fb6825b55e04c7cf9c"
+  },
+  "manifest": {
+    "manifestId": "component-harness",
+    "manifestVersion": "1.0.0",
+    "sha256": "80fe7a0103b55f5c482cba8aeda56f9a2911bc68b51646ef7e530db9911af2ac"
+  },
+  "configurationHash": "a625d0150f4e5c9e2e7f974d0a7ea4156b9f044ef9d0c578bab837c307e9b3fd",
+  "toolchain": {
+    "node": "26.12.1",
+    "playwright": "1.65.1",
+    "axeCore": "4.14.1",
+    "browser": {
+      "name": "chromium",
+      "version": "159.0.8154.6"
+    },
+    "lockfileSha256": "d2f3e92d58502da880a818dd5c13dd821fb4665c2eeaa48ce5d94c0089b61914",
+    "executableOverride": false
+  },
+  "environment": {
+    "viewport": {
+      "width": 1280,
+      "height": 800
+    },
+    "locale": "en-US"
+  },
+  "startedAt": "2026-11-27T05:33:18.592Z",
+  "completedAt": "2026-11-27T05:33:20.796Z",
+  "runStatus": "COMPLETE",
+  "targets": [
+    {
+      "componentId": "payment-button",
+      "stateId": "default",
+      "status": "COMPLETED",
+      "checks": [
+        {
+          "checkType": "AXE",
+          "status": "PASSED"
+        },
+        {
+          "checkType": "KEYBOARD_SCENARIO",
+          "status": "PASSED",
+          "scenarioId": "payment-button-keyboard-activation"
+        }
+      ],
+      "startedAt": "2026-11-27T05:33:18.592Z",
+      "completedAt": "2026-11-27T05:33:19.082Z"
+    },
+    {
+      "componentId": "email-field",
+      "stateId": "default",
+      "status": "COMPLETED",
+      "checks": [
+        {
+          "checkType": "AXE",
+          "status": "PASSED"
+        }
+      ],
+      "startedAt": "2026-11-27T05:33:19.082Z",
+      "completedAt": "2026-11-27T05:33:19.326Z"
+    },
+    {
+      "componentId": "help-tooltip",
+      "stateId": "default",
+      "status": "COMPLETED",
+      "checks": [
+        {
+          "checkType": "AXE",
+          "status": "PASSED"
+        }
+      ],
+      "startedAt": "2026-11-27T05:33:19.326Z",
+      "completedAt": "2026-11-27T05:33:19.571Z"
+    },
+    {
+      "componentId": "help-tooltip",
+      "stateId": "tooltip-open",
+      "status": "COMPLETED",
+      "checks": [
+        {
+          "checkType": "AXE",
+          "status": "PASSED"
+        },
+        {
+          "checkType": "KEYBOARD_SCENARIO",
+          "status": "PASSED",
+          "scenarioId": "tooltip-keyboard-open"
+        }
+      ],
+      "startedAt": "2026-11-27T05:33:19.571Z",
+      "completedAt": "2026-11-27T05:33:19.946Z"
+    },
+    {
+      "componentId": "confirmation-modal",
+      "stateId": "default",
+      "status": "COMPLETED",
+      "checks": [
+        {
+          "checkType": "AXE",
+          "status": "PASSED"
+        }
+      ],
+      "startedAt": "2026-11-27T05:33:19.946Z",
+      "completedAt": "2026-11-27T05:33:20.189Z"
+    },
+    {
+      "componentId": "confirmation-modal",
+      "stateId": "modal-open",
+      "status": "COMPLETED",
+      "checks": [
+        {
+          "checkType": "AXE",
+          "status": "PASSED"
+        },
+        {
+          "checkType": "KEYBOARD_SCENARIO",
+          "status": "PASSED",
+          "scenarioId": "modal-focus-contained"
+        }
+      ],
+      "startedAt": "2026-11-27T05:33:20.189Z",
+      "completedAt": "2026-11-27T05:33:20.555Z"
+    },
+    {
+      "componentId": "legacy-debt",
+      "stateId": "default",
+      "status": "COMPLETED",
+      "checks": [
+        {
+          "checkType": "AXE",
+          "status": "FAILED"
+        }
+      ],
+      "startedAt": "2026-11-27T05:33:20.555Z",
+      "completedAt": "2026-11-27T05:33:20.796Z"
+    }
+  ],
+  "findings": [
+    {
+      "findingType": "AXE_RULE",
+      "componentId": "legacy-debt",
+      "stateId": "default",
+      "ruleId": "label",
+      "impact": "critical",
+      "message": "Form elements must have labels",
+      "helpUrl": "https://dequeuniversity.com/rules/axe/4.14/label?application=playwright",
+      "evidenceRefs": [
+        "evidence/legacy-debt/default/axe.json"
+      ],
+      "targetMapping": "DECLARED",
+      "stableTargetId": "legacy-input",
+      "selector": "input[data-testid=\"legacy-input\"]",
+      "occurrence": 1
+    }
+  ]
+}

@@ -1,6 +1,6 @@
 # InclusiveCI — Complete Architecture Reference
 
-**Document status:** Living reference. Written 2026-11-26. Describes the implementation as it exists at commit `b5f6c15` on branch `Praneeth_dev` plus uncommitted Task 9–11 work in `Source/backend/` (adapter facade, writer, T15, ArchitectureTest).
+**Document status:** Living reference. Updated 2026-11-26. Describes the implementation on branch `Praneeth_dev` through the T14 real-evidence checkpoint (comparator committed in `b5f6c15` and `2bf8956`; T14 in the following commit).
 **Purpose:** Self-contained technical reference for any engineer or AI agent taking over this codebase. No prior context is assumed.
 **Team:** CMPE 272 Team Elitesquad — Praneeth Kalangi, Arti Nalawade, Navya Illa, Andrew Byi.
 **Repository:** `https://github.com/Elitesquad-Engineering/InclusiveCI.git`
@@ -27,7 +27,7 @@ A passing check means *no new blocking finding was detected in the selected, com
 | Component harness (React + fixtures + 11 tests) | ✅ Complete, committed |
 | Contracts (schemas 2.0.0 + manifest + validator + 39 tests) | ✅ Complete, committed |
 | Scanner (one-revision, self-tests, output safety) | ✅ Complete, committed, canonically verified |
-| Backend comparator (Java 21, pure engine + adapter) | ✅ All mandatory tasks (1–11, incl. 4.7) done; 660 tests pass on Java 21; Task 9–11 work uncommitted |
+| Backend comparator (Java 21, pure engine + adapter) | ✅ All mandatory tasks (1–11, incl. 4.7) done, plus local T14 on real canonical evidence; 668 tests pass on Java 21 |
 | Policy evaluator, ingestion API, persistence | ❌ Not started |
 | GitHub Check publication, Actions workflow | ❌ Not started (`.github` is a 0-byte file, blocking) |
 | Frontend dashboard, Keycloak, Compose | ❌ Not started |
@@ -205,7 +205,7 @@ cd Source/scanner  && npm run scan -- --context <file> --out <dir> \
 
 ## 6. Module 4 — Backend comparator (`Source/backend/`)
 
-**Runtime:** Java 21 (Temurin 21.0.13.1), Maven 3.10.2 via pinned wrapper (distribution sha256 `7d69999d218e025cf1c14691ba748a09706e47999bd505009403cef9d757c2df`). Dependencies: jackson-databind 2.22.4, networknt json-schema-validator 2.0.8, junit-jupiter 5.14.4. **No Spring, no database, no HTTP.** jqwik was removed (its 1.10.2 release embeds an anti-AI-agent message). 660 tests pass (see §6.7).
+**Runtime:** Java 21 (Temurin 21.0.13.1), Maven 3.10.2 via pinned wrapper (distribution sha256 `7d69999d218e025cf1c14691ba748a09706e47999bd505009403cef9d757c2df`). Dependencies: jackson-databind 2.22.4, networknt json-schema-validator 2.0.8, junit-jupiter 5.14.4. **No Spring, no database, no HTTP.** jqwik was removed (its 1.10.2 release embeds an anti-AI-agent message). 668 tests pass (see §6.7).
 
 ### 6.1 Package architecture (enforced by test)
 
@@ -269,7 +269,7 @@ Both sides are processed fully; all problems from both are collected; the engine
 
 networknt 2.0.8 applies `minimum`/`maximum` to `BigDecimal`-node values beyond long range using only the low 64 bits, so `attempt: 18446744073709551666.0` passed the schema when parsed as a decimal. The fix (Task 4.7, architect-approved): `StrictJson` parses decimals **exactly** as BigDecimal (never via double; limits: document 4 MiB, number 64 chars, depth 64, string 64 Ki); `IntegerNormalization` runs **before** schema conformance and converts integral decimals at the contract's integer locations only (`/attempt`, `/repository/id`, `/pullRequestNumber`, `/environment/viewport/{width,height}`, `/findings/*/occurrence`; manifest: viewport) into exact Int/Long/BigInteger nodes. Values outside the numeric limits (precision ≤ 40, |scale| ≤ 20, integer digits ≤ 40) are rejected as `INPUT_NUMBER_OUT_OF_LIMITS` before any expensive conversion. Provenance and all other locations are never normalized. The manifest's sha256 is always computed from the original bytes.
 
-### 6.7 Test status (660 tests, 0 failures, 0 errors, 0 skipped)
+### 6.7 Test status (668 tests, 0 failures, 0 errors, 0 skipped)
 
 Key suites: DomainRecords 129, CompatibilityChecker 58, JsonComparisonFacade 52 (T12/T13/T-INV), EvidenceValidatorContractExamples 52 (all 11 invalid examples × both slots), IntegralNumberRoundTrip 44, Fingerprinter 27, EvidenceValidatorRules 26 (T19 per-rule), ExpectedComparison 26, ContractExamplesParsing 19, Classifier 14, CoverageAnalyzer 11, ComparisonEngineGapScenarios 10 (T4/T5), JsonComparisonAdapter 10, ComparisonEngineMatchingScenarios 10 (T8/T9/T10), ComparisonEngineScenarios 5 (T1/T2/T3/T7/T11), JsonComparisonRegressionT15 5 (T15), ArchitectureTest 6 (T-ARCH), plus mapper/strictness suites. 31 test classes in total.
 
@@ -289,6 +289,25 @@ Scenario tests of record:
 2. **10 (T-ARCH) — DONE (6 tests, `ArchitectureTest`):** architecture test — scan core sources, assert no forbidden imports (com.fasterxml, com.networknt, java.io, java.nio.file, java.net, java.time, java.util.Random, org.springframework), no pass/fail/block/policy component on `ComparisonResult`, no `common` package.
 3. **11 — DONE (660 tests, run twice, identical):** final `./mvnw verify` on a real Java 21 runtime; record `java -version`, exact counts, manifest sha256 unchanged, dependency integrity, deterministic writer output.
 4. Optional property-based sub-tasks (9.4–9.8) are documented but not implemented (jqwik removed; choose a different PBT library if desired).
+
+
+### 6.9 T14 — real BASE/HEAD comparison (local)
+
+Four canonical scans (`npm run scan`, no `--diagnostic`, clean trusted tree, scanner revision `2bf8956f`, configurationHash `a625d015…b3fd`, separate `--out` per scan) of three immutable local revisions:
+
+| Rev | SHA | Content |
+|---|---|---|
+| R0 | `2bf8956f8e113920293bf7fb6825b55e04c7cf9c` | accessible payment button + legacy debt (on `Praneeth_dev`) |
+| R1 | `91aaf89f5d8f6e02a0133969c6df9730207fa396` | `aria-label` removed (branch `demo/t14-button-name-regression`) |
+| R2 | `550e3550303c678a1ea98a0a57e86a572075961b` | payment button removed (branch `demo/t14-missing-target`, child of R1) |
+
+Byte-identical copies of the eight `scan-result.json`/`provenance.json` files live in `src/test/resources/.../json/t14/`; `JsonComparisonRealEvidenceT14Test` (8 tests) pins each file's SHA-256 and feeds the bytes through `JsonComparisonAdapter` with a trusted `ExpectedComparison`:
+
+- **Run A (R0→R1):** `COMPARABLE_COMPLETE`, `decisionInputsComplete` true; `button-name` **NEW**, legacy `label` **EXISTING** (UNCHANGED); deterministic output.
+- **Run B (R1→R2):** `COMPARABLE_INCOMPLETE`, `decisionInputsComplete` false; `payment-button/default` COMPLETED→TARGET_MISSING; `button-name` **UNVERIFIED** (never RESOLVED); `label` still EXISTING.
+- **Negatives on real evidence:** mixed runs → `RUN_ID_MISMATCH`/`COMMIT_SHA_MISMATCH`; swapped slots → `SIDE_MISMATCH`; wrong trusted scanner revision → `SCANNER_MISMATCH`; each `INCOMPATIBLE` with zero classifications.
+
+The evidence files themselves (axe JSON, screenshots) are not copied; the comparator never reads evidence bytes.
 
 ---
 
@@ -314,10 +333,10 @@ Scenario tests of record:
 | 2. Actions workflow scans both revisions with the same trusted scanner, separate `--out` per side | ❌ planned (blocked: `.github` is a 0-byte file) |
 | 3. Scanner emits contract-valid canonical results + provenance + evidence per side | ✅ done (verified at `1e188c0`) |
 | 4. Backend ingests both sides (idempotent, conflict-rejecting) | ❌ planned |
-| 5. Comparator validates + classifies | ✅ done (adapter + engine, 660 tests) |
+| 5. Comparator validates + classifies | ✅ done (adapter + engine, 668 tests; T14 proven locally on real canonical scans, §6.9) |
 | 6. Policy evaluation over `ComparisonResult` (New serious/critical blocks; Existing visible; incomplete → error) | ❌ planned |
 | 7. GitHub Check publication (outbox, stored Check Run ID, retry/reconcile) | ❌ planned |
-| 8. Demo: real PR — new `button-name` blocks, fix passes, legacy stays Existing, wrapper no false New, missing target errors | ❌ planned (needs a demo branch from `1e188c0` with a controlled regression) |
+| 8. Demo: real PR — new `button-name` blocks, fix passes, legacy stays Existing, wrapper no false New, missing target errors | ⚠️ partial: the local comparison half is done (T14, §6.9); no GitHub PR, workflow, policy or Check exists yet |
 
 ---
 
@@ -351,7 +370,7 @@ npm run self-test -- --diagnostic                  # 9/9 PASSED
 
 # Backend (Java 21 required — set JAVA_HOME)
 export JAVA_HOME="$(/usr/libexec/java_home -v 21)"
-cd Source/backend && ./mvnw verify                 # 660 tests
+cd Source/backend && ./mvnw verify                 # 668 tests
 ```
 
 ### 10.2 Invariants you must never break
@@ -368,8 +387,8 @@ cd Source/backend && ./mvnw verify                 # 660 tests
 ### 10.3 Immediate next steps (in order)
 
 1. (Done) Backend tasks 9.9, 10, 11 are complete (§6.8).
-2. Commit the Task 9–11 work (currently uncommitted in `Source/backend/`) after review.
-3. Create the demo branch from `1e188c0` with a controlled accessibility regression (e.g. remove the payment button's `aria-label`); run canonical BASE and HEAD scans into separate output directories; add the real-evidence test (T14).
+2. (Done) Task 9–11 work committed in `2bf8956`.
+3. (Done locally) T14: canonical BASE/HEAD scans of two local demo revisions compared through the adapter (§6.9). Still to do: the same flow driven by a real GitHub pull request.
 4. Implement the policy evaluator over `ComparisonResult` (initial proposal: New serious/critical axe + New keyboard failures block; Existing visible; execution errors fail closed).
 5. Minimal ingestion + persistence (idempotent per (run, attempt, side); identical repeat accepted, conflict rejected).
 6. GitHub Check publication (outbox, stored Check Run ID, bounded retry, reconcile after ambiguous create).
@@ -390,7 +409,7 @@ cd Source/backend && ./mvnw verify                 # 660 tests
 - `.github` is a 0-byte tracked file — no workflow can be added until it is replaced (team coordination required).
 - An intermittent `ECONNRESET` in `Source/scanner/test/server.test.ts` ("close() is idempotent…") failed once and was never reproduced; it is recorded as an unresolved test issue in the scanner README.
 - Placeholder values in test contexts: `repository.id` 1, `pullRequestNumber` 1, runId a synthetic UUID; the canonical verification's `baseSha` (origin/main `ea6fe348`) was illustrative only — `origin/main` does not contain the harness, so real comparisons must use a BASE that does (see §10.3 step 3).
-- No BASE/HEAD comparison has been run end-to-end with real evidence yet (T14 pending).
+- T14 is a local comparison only: the demo revisions are local branches (`demo/t14-button-name-regression`, `demo/t14-missing-target`) that are not pushed, and the run contexts use placeholder repository id and PR number 1. No GitHub pull request, Actions workflow, ingestion, policy or Check publication has run.
 
 ---
 
