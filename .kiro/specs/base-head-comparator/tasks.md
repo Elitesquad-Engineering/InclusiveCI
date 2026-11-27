@@ -141,14 +141,14 @@ Constraints (apply in every task):
     - **Property 10: Impact change follows the severity order**
     - **Validates: Requirements 13.1, 13.2, 13.3, 13.4**
 
-- [ ] 9. Implement the canonical writer and the adapter facade
-  - [ ] 9.1 Implement `ResultJsonWriter.write(ComparisonResult)`
+- [x] 9. Implement the canonical writer and the adapter facade
+  - [x] 9.1 Implement `ResultJsonWriter.write(ComparisonResult)`
     - UTF-8, sorted keys at every level, no whitespace, `null` omitted, no trailing newline
     - _Requirements: 15.2, 15.4_
-  - [ ] 9.2 Implement `ComparisonResult.invalidInput` and `JsonComparisonAdapter.compare`
+  - [x] 9.2 Implement `ComparisonResult.invalidInput` and `JsonComparisonAdapter.compare`
     - Parse and validate the manifest (throw on failure), then both sides fully, collecting problems from both; any problem returns `INVALID_INPUT` without invoking the engine (engine injectable through a constructor for tests); otherwise build `ComparisonRequest` and call the engine
     - _Requirements: 3.9, 14.4_
-  - [ ] 9.3 Write facade and writer tests T12, T13, and the INVALID/INCOMPATIBLE zero-classification check
+  - [x] 9.3 Write facade and writer tests T12, T13, and the INVALID/INCOMPATIBLE zero-classification check
     - T12 shuffled targets, checks, findings, evidenceRefs, evidenceFiles give byte-identical output (evidenceDigests stays sorted, Req 4.20)
     - T13 at facade level: all-optional-fields result accepted; unknown property, `schemaVersion` 1.0.0, finding on non-`COMPLETED` target, duplicate occurrence, missing required check, `FAILED` check without finding, evidenceRef not in evidenceFiles each give `INVALID_INPUT` with a spy engine never invoked
     - Acceptance check: all 11 invalid contract examples, each as BASE and as HEAD, give `INVALID_INPUT` with the pointer or rule from `expectations.json` (including `invalid-failed-check-without-finding` → `CHECK_FINDING_MISMATCH`); none is accepted
@@ -169,17 +169,17 @@ Constraints (apply in every task):
   - [ ]* 9.8 Write property test for writer idempotence
     - **Property 13: Canonical writer is idempotent**
     - **Validates: Requirements 15.2**
-  - [ ] 9.9 Write regression test T15 (FAILED check with dropped finding is never RESOLVED)
+  - [x] 9.9 Write regression test T15 (FAILED check with dropped finding is never RESOLVED)
     - AXE case: BASE `payment-button/default` with `button-name` and AXE `FAILED`; HEAD with AXE `FAILED` and no `AXE_RULE` finding on that state
     - Keyboard case: BASE `help-tooltip/tooltip-open` with a `tooltip-keyboard-open` finding and `FAILED` check; HEAD with the check `FAILED` and the finding removed
     - Each gives `INVALID_INPUT` with a HEAD `CHECK_FINDING_MISMATCH` Problem at the check, zero classified findings, no `RESOLVED` entry, and a spy engine never invoked
     - _Requirements: 3.9, 4.15, 4.23, 14.4_
 
-- [ ] 10. Write the architecture test (T-ARCH)
+- [x] 10. Write the architecture test (T-ARCH)
   - Scan core-package sources (`src/main/java/.../comparison/*.java`, excluding `json/`) and assert no imports of `java.io`, `java.nio.file`, `java.net`, `java.time`, `java.util.Random`, `com.fasterxml`, `com.networknt`, or `org.springframework`; assert `ComparisonResult` has no pass/fail/block/policy component; assert no `common` package exists
   - _Requirements: 1.2, 1.4, 1.5_
 
-- [ ] 11. Final checkpoint - Verify on a real Java 21 runtime
+- [x] 11. Final checkpoint - Verify on a real Java 21 runtime
   - With `JAVA_HOME` pointing to an installed free JDK 21 (unresolved decision U2, for example Eclipse Temurin 21), run `java -version`, `./mvnw -v`, and `./mvnw verify` in `Source/backend`; record the exact output, test counts per class (run, failed, errors, skipped), and that the manifest sha256 is unchanged. A JDK 27 build with `--release 21` does not satisfy this task. If JDK 21 is not installed, report the task as blocked
   - Ensure all tests pass, ask the user if questions arise.
   - _Requirements: 16.5_

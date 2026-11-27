@@ -1,5 +1,6 @@
 package edu.sjsu.inclusiveci.findingevaluation.comparison;
 
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Objects;
@@ -15,8 +16,8 @@ import java.util.TreeMap;
  * uploader. Evidence bytes are never received, so evidence digests are not recomputed (open decision
  * 10.2).
  *
- * <p>The factory {@code invalidInput(ExpectedComparison, List<Problem>)} is added with the adapter
- * facade (task 9.2).
+ * <p>{@link #invalidInput(ExpectedComparison, List)} builds the {@code INVALID_INPUT} result the JSON
+ * adapter returns without invoking the engine (Req 3.9, 14.4).
  */
 public record ComparisonResult(
     String comparatorVersion,
@@ -51,5 +52,32 @@ public record ComparisonResult(
                 Objects.requireNonNull(classification, "counts key"),
                 Objects.requireNonNull(count, "counts value")));
     counts = Collections.unmodifiableSortedMap(copy);
+  }
+
+  /**
+   * The {@code INVALID_INPUT} result (Req 3.5, 3.7, 3.9, 4.23, 14.4): the echoed expected identity,
+   * every problem sorted by the problem order (code, field, side, values), no coverage, no
+   * classified findings, all six counts 0, and {@code decisionInputsComplete} false.
+   *
+   * @throws IllegalArgumentException if {@code problems} is empty
+   */
+  public static ComparisonResult invalidInput(ExpectedComparison expected, List<Problem> problems) {
+    Objects.requireNonNull(expected, "expected");
+    List<Problem> sorted = new ArrayList<>(Objects.requireNonNull(problems, "problems"));
+    if (sorted.isEmpty()) {
+      throw new IllegalArgumentException("problems must not be empty");
+    }
+    sorted.forEach(p -> Objects.requireNonNull(p, "problem"));
+    sorted.sort(EvidenceValidator.PROBLEM_ORDER);
+    return new ComparisonResult(
+        COMPARATOR_VERSION,
+        FINGERPRINT_VERSION,
+        ComparisonStatus.INVALID_INPUT,
+        expected,
+        sorted,
+        List.of(),
+        List.of(),
+        ComparisonEngine.counts(List.of()),
+        false);
   }
 }

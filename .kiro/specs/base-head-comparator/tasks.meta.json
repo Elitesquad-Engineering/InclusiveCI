@@ -275,6 +275,85 @@
         "chatSessionId": "sess_a14995e5-c0fc-4a10-9579-ae6917cac436",
         "timestamp": 1795733040501
       }
+    ],
+    "9.1 Implement `ResultJsonWriter.write(ComparisonResult)`": [
+      {
+        "executionId": "856f157a-708a-4200-a88d-119345ef41fe",
+        "chatSessionId": "sess_a14995e5-c0fc-4a10-9579-ae6917cac436",
+        "timestamp": 1795735059280
+      }
+    ],
+    "9.2 Implement `ComparisonResult.invalidInput` and `JsonComparisonAdapter.compare`": [
+      {
+        "executionId": "856f157a-708a-4200-a88d-119345ef41fe",
+        "chatSessionId": "sess_a14995e5-c0fc-4a10-9579-ae6917cac436",
+        "timestamp": 1795735250374
+      }
+    ],
+    "9.3 Write facade and writer tests T12, T13, and the INVALID/INCOMPATIBLE zero-classification check": [
+      {
+        "executionId": "856f157a-708a-4200-a88d-119345ef41fe",
+        "chatSessionId": "sess_a14995e5-c0fc-4a10-9579-ae6917cac436",
+        "timestamp": 1795735474841
+      },
+      {
+        "executionId": "d509c8ce-7a3b-47b9-adc5-559ba351905f",
+        "chatSessionId": "sess_a14995e5-c0fc-4a10-9579-ae6917cac436",
+        "timestamp": 1795738878228
+      }
+    ],
+    "9.9 Write regression test T15 (FAILED check with dropped finding is never RESOLVED)": [
+      {
+        "executionId": "dfd6853a-7ba8-4b8e-9723-1d18d25dc7de",
+        "chatSessionId": "sess_a14995e5-c0fc-4a10-9579-ae6917cac436",
+        "timestamp": 1795756494120
+      },
+      {
+        "executionId": "dfd6853a-7ba8-4b8e-9723-1d18d25dc7de",
+        "chatSessionId": "sess_a14995e5-c0fc-4a10-9579-ae6917cac436",
+        "timestamp": 1795756567541
+      }
+    ],
+    "9. Implement the canonical writer and the adapter facade": [
+      {
+        "executionId": "dfd6853a-7ba8-4b8e-9723-1d18d25dc7de",
+        "chatSessionId": "sess_a14995e5-c0fc-4a10-9579-ae6917cac436",
+        "timestamp": 1795756567575
+      },
+      {
+        "executionId": "dfd6853a-7ba8-4b8e-9723-1d18d25dc7de",
+        "chatSessionId": "sess_a14995e5-c0fc-4a10-9579-ae6917cac436",
+        "timestamp": 1795756568048
+      },
+      {
+        "executionId": "dfd6853a-7ba8-4b8e-9723-1d18d25dc7de",
+        "chatSessionId": "sess_a14995e5-c0fc-4a10-9579-ae6917cac436",
+        "timestamp": 1795756572606
+      }
+    ],
+    "10. Write the architecture test (T-ARCH)": [
+      {
+        "executionId": "dfd6853a-7ba8-4b8e-9723-1d18d25dc7de",
+        "chatSessionId": "sess_a14995e5-c0fc-4a10-9579-ae6917cac436",
+        "timestamp": 1795756572679
+      },
+      {
+        "executionId": "dfd6853a-7ba8-4b8e-9723-1d18d25dc7de",
+        "chatSessionId": "sess_a14995e5-c0fc-4a10-9579-ae6917cac436",
+        "timestamp": 1795756628059
+      }
+    ],
+    "11. Final checkpoint - Verify on a real Java 21 runtime": [
+      {
+        "executionId": "dfd6853a-7ba8-4b8e-9723-1d18d25dc7de",
+        "chatSessionId": "sess_a14995e5-c0fc-4a10-9579-ae6917cac436",
+        "timestamp": 1795756628729
+      },
+      {
+        "executionId": "dfd6853a-7ba8-4b8e-9723-1d18d25dc7de",
+        "chatSessionId": "sess_a14995e5-c0fc-4a10-9579-ae6917cac436",
+        "timestamp": 1795756652924
+      }
     ]
   }
 }

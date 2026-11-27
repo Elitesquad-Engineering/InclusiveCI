@@ -126,7 +126,7 @@ Timestamps are not compared (Req 5.5). Evidence_Metadata consistency is enforced
 
 ### Validator problem codes (Req 3, 4)
 
-Adapter codes (Req 3): `INPUT_UNPARSABLE`, `INPUT_NUMBER_OUT_OF_LIMITS`, `INPUT_SCHEMA_INVALID` (includes unsupported `schemaVersion`, unknown properties, and `format` violations), `PROVENANCE_INVALID`.
+Adapter codes (Req 3): `INPUT_UNPARSABLE`, `INPUT_NUMBER_OUT_OF_LIMITS`, `INPUT_SCHEMA_INVALID` (includes unsupported `schemaVersion`, unknown properties, and `format` violations), `INPUT_MAPPING_INVALID` (a schema-conformant tree the mapper cannot represent; a schema/mapper gap, not expected for real documents), `PROVENANCE_INVALID`.
 
 `EvidenceValidator` codes. Codes marked "shared" are identical to `validate.ts` (Req 4.24). The check key of a check or finding is `AXE` (for `AXE` checks and `AXE_RULE` findings) or `KEYBOARD_SCENARIO|<scenarioId>`, as in `validate.ts`.
 
@@ -360,6 +360,9 @@ For any ComparisonResult, the written bytes have lexicographically sorted keys a
 | Result decimal at an integer location outside the numeric limits (precision > 40, \|scale\| > 20, or > 40 integer digits; for example `1e1000000`) | `INVALID_INPUT`, `INPUT_NUMBER_OUT_OF_LIMITS` per location with side, `field` = JSON Pointer; checked before schema conformance (Req 3.5, 3.11) |
 | Trusted manifest decimal at an integer location outside the numeric limits | `TrustedConfigurationException` `MANIFEST_NUMBER_OUT_OF_LIMITS`; no result (Req 3.10, 3.11) |
 | Schema non-conformance (including `schemaVersion` ≠ `2.0.0`, unknown property, `uuid`/`date-time`/`uri` format violation) | `INVALID_INPUT`, `INPUT_SCHEMA_INVALID` per library error, `field` = JSON Pointer |
+| Schema-conformant result the mapper cannot represent (`ScanResultMappingException`) | `INVALID_INPUT`, `INPUT_MAPPING_INVALID` at the mapper's JSON Pointer |
+| Result or provenance bytes absent (`null`) | `INVALID_INPUT`, `INPUT_UNPARSABLE` (`field` `""` for the result, `/provenance` for the sidecar) |
+| Any other runtime exception while processing an uploaded side | Propagates (programming error); no result is produced |
 | Provenance version or required field wrong | `INVALID_INPUT`, `PROVENANCE_INVALID` |
 | Coverage, check-shape, or finding-relationship violation | `INVALID_INPUT` with the shared `validate.ts` code; problems from both sides collected |
 | `FAILED` check without finding, `PASSED` check with finding, or finding without `FAILED` check | `INVALID_INPUT`, `CHECK_FINDING_MISMATCH`; never classified (so never `RESOLVED`) |
