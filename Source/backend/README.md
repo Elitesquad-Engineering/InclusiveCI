@@ -160,18 +160,45 @@ stable `external_id` `inclusiveci:<runId>:<attempt>`, check name `InclusiveCI ac
 call is recorded in `check_publication_audit` (action, HTTP status, outcome code, time, resulting
 state) without tokens, headers or bodies.
 
-## Live GitHub publication: not done
+## Live GitHub publication: verified on a private sandbox
 
-No live GitHub Check has been published by this backend. All publisher and client behavior is
-verified only against a fake client and a local stub server. A first live Check needs:
+This backend has published three live Checks named `InclusiveCI accessibility` on the private
+sandbox repository `praneeth77777/inclusiveci-sandbox` (repository ID `1476027539`), through the
+GitHub App `inclusiveci-sandbox-checks` (App ID `5971812`, installation `186969224`, permission
+Checks read/write only, installed on that one repository only). The automated tests still use only
+a fake client and a local stub server; the live results below come from GitHub API reads.
 
-1. A GitHub App with the repository permission **Checks: write**.
-2. The App installed on a test repository; its installation ID and repository ID go into the run
-   registration.
+| Check Run ID | PR | Head SHA | Conclusion | Completed (UTC) | How the evidence arrived |
+|---|---|---|---|---|---|
+| `141165504889` | #1 | `d3c5d7523596dbbf41dfc56f29f725cdb170021b` | `failure` (BLOCK) | 2026-11-29T00:09:04Z | scans run by the operator on macOS, registered and uploaded by the operator |
+| `141187038054` | #2 | `13e04ad273a4a97f20217808a7bb9561c0d3c217` | `failure` (BLOCK) | 2026-11-29T01:34:48Z | GitHub Actions run `46211399877`, ingested by the operator with `Source/tools/ingest` |
+| `141189556312` | #2 | `21956006b499661b1e965251af97bafd9d83e2bd` | `success` (PASS) | 2026-11-29T01:45:31Z | GitHub Actions run `46212353075`, ingested by the operator with `Source/tools/ingest` |
+
+Each head SHA has exactly one InclusiveCI Check. After the demo the database held 3 runs, 6 side
+uploads, 3 evaluations, 3 `PUBLISHED` outbox rows, 3 audit rows (`CREATE`, outcome OK) and no
+unfinished outbox rows. Registering the HEAD2 run marked the HEAD1 run superseded in the database;
+the Check already published on HEAD1 was not changed. Repeated publisher cycles and a backend
+restart did not create duplicates. Full identifiers, digests and versions are in
+[`Source/docs/DEMO_EVIDENCE.md`](../docs/DEMO_EVIDENCE.md), and the operator steps are in
+[`Source/docs/DEMO_RUNBOOK.md`](../docs/DEMO_RUNBOOK.md).
+
+Limits of what was shown: GitHub Actions scans run automatically on pull request events, but
+artifact ingestion is started by the operator; there is no unattended ingestion. A scan that ends
+`INCOMPLETE` or `ERROR` fails the Actions job, and no InclusiveCI Check is published for it. A Check
+reflects selected automated rules and authored keyboard scenarios only; it is not a WCAG
+conformance claim.
+
+### Setting up publication for another repository
+
+1. A GitHub App with the repository permission **Checks: read and write** and nothing else, no
+   webhook, installed only on the selected test repository.
+2. The installation ID and repository ID go into the run registration.
 3. The App's private key converted to PKCS#8 PEM, stored outside the repository, and its path set
    in `INCLUSIVECI_GITHUB_PRIVATE_KEY_PATH`, plus `INCLUSIVECI_GITHUB_APP_ID`.
 4. A scan run whose uploader can reach this backend (it binds to 127.0.0.1 by default) to register
-   the run and upload both sides for a real pull request head SHA.
+   the run and upload both sides for a real pull request head SHA. The sandbox demo used
+   `Source/tools/ingest`, run on the same machine as the backend.
 
-The repository root `.github` is currently a 0-byte file, not a directory. It must be replaced by a
-`.github/` directory before any GitHub Actions workflow can run.
+The scan workflow is installed only in the sandbox repository. In this team repository the root
+`.github` is still a 0-byte file, not a directory; it must be replaced by a `.github/` directory
+before any GitHub Actions workflow can run here.

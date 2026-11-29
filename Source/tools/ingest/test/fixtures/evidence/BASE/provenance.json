@@ -1,0 +1,42 @@
+{
+  "provenanceVersion": "1.1.0",
+  "mode": "canonical",
+  "relaxedCanonicalPreconditions": [],
+  "scanner": {
+    "name": "inclusiveci-scanner",
+    "version": "0.1.0",
+    "revision": "16d93b61170fe1c71cad05c729f1e5cfe7724dd5",
+    "trustedTreeClean": true,
+    "trustedTreeProblems": []
+  },
+  "dependencies": {
+    "lockfileSha256": "d2f3e92d58502da880a818dd5c13dd821fb4665c2eeaa48ce5d94c0089b61914",
+    "installedTreeVerified": false,
+    "requirement": "npm ci from committed lockfile in a trusted environment"
+  },
+  "build": {
+    "kind": "scanner-build",
+    "commitSha": "3bf22cf69354ef137f188f35fcee3fc352c72fab",
+    "applicationPath": "Source/examples/component-harness",
+    "treeId": "8e0973cf6a84e416458ccf9dcaf14d2d7582aa93",
+    "commands": [
+      "(cd Source/examples/component-harness && npm ci --no-audit --no-fund)",
+      "(cd Source/examples/component-harness && npm run build)"
+    ],
+    "distTreeHashBefore": "8850857849ae16c2e87c040fd30116200db24ccc289bd1282365a1e4039eabe0",
+    "distTreeHashAfter": "8850857849ae16c2e87c040fd30116200db24ccc289bd1282365a1e4039eabe0"
+  },
+  "npmVersion": "11.20.0",
+  "axeCoreVersionSource": "testEngine",
+  "configuration": {
+    "scanner": {
+      "name": "inclusiveci-scanner",
+      "version": "0.1.0"
+    },
+    "manifestSha256": "80fe7a0103b55f5c482cba8aeda56f9a2911bc68b51646ef7e530db9911af2ac"
+  },
+  "configurationHash": "a625d0150f4e5c9e2e7f974d0a7ea4156b9f044ef9d0c578bab837c307e9b3fd",
+  "withheldDiagnoses": [],
+  "evidenceFiles": [],
+  "evidenceDigests": []
+}

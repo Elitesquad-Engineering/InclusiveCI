@@ -51,7 +51,7 @@ Constraints (apply in every task):
   - Tests G1 (generated RSA key pair) and G2 (local JDK `HttpServer` stub; no internet); assert no token, key or response body appears in exceptions, outcomes or logs
   - _Requirements: 6.1, 6.2, 6.3, 6.4_
 
-- [-] 8. Final checkpoint - Ensure all tests pass
+- [x] 8. Final checkpoint - Ensure all tests pass
   - `./mvnw clean verify` on Java 21 with the database environment loaded; record exact totals (zero failures, errors, skipped), `java -version`, PostgreSQL version, that comparator/policy main files are unchanged, and the manifest sha256
   - Document run instructions (environment variables, database setup, how to run, GitHub App settings, that no live Check has been published) in `Source/backend/README.md`
   - Ensure all tests pass, ask the user if questions arise.

@@ -1,0 +1,18 @@
+{
+  "name": "@inclusiveci/ingest",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Trusted outbound-only Local Ingester: validates sandbox PR scan evidence read through gh and uploads it to the loopback InclusiveCI backend.",
+  "engines": {
+    "node": ">=22.18.0"
+  },
+  "scripts": {
+    "test": "node --test \"test/**/*.test.ts\"",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@types/node": "26.6.10",
+    "typescript": "7.0.2"
+  }
+}

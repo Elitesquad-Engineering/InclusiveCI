@@ -1,0 +1,253 @@
+# InclusiveCI unprivileged PR scan workflow (template, drafted locally).
+#
+# Install location in the sandbox repository: .github/workflows/inclusiveci-scan.yml
+# This copy is a template only. It is not installed in, and must not be copied into, the team repository.
+#
+# Trust model: this workflow runs on `pull_request` with a read-only token, no repository credentials persisted,
+# and no stored credentials of any kind. Its evidence is PR-controlled and is not cryptographically authentic.
+# The trusted Local Ingester (Source/tools/ingest) re-validates every claim against fresh GitHub API reads.
+#
+# Pinned actions (tag -> commit SHA, resolved read-only with `gh api repos/<owner>/<repo>/git/ref/tags/<tag>`;
+# each tag ref points directly at a commit object, cross-checked with `gh api repos/<owner>/<repo>/commits/<tag>`):
+#   actions/checkout        v7.0.1 -> 3d3c42e5aac5ba805825da76410c181273ba90b1
+#   actions/setup-node      v7.1.0 -> 949feb2413d6458794dcd2491c4babbbce0c15c1
+#   actions/upload-artifact v7.0.2 -> cf430e030ddbb5b0abf93d22962f4752f3646cd9
+#
+# Run identity:
+#   runId = UUIDv5(RUN_ID_NAMESPACE, "<repository_id>:<run_id>")
+#   RUN_ID_NAMESPACE = f5d1af72-93b8-5eba-8b81-fbdc49bbba23, frozen, derived once as
+#   uuid5(NAMESPACE_URL, "urn:inclusiveci:pr-scan-ingest:run-id"); identical to RUN_ID_NAMESPACE in
+#   Source/tools/ingest/src/runid.ts.
+#
+# Script-injection safety: no `${{ }}` expression appears inside any `run:` script. Event values reach scripts only
+# through step `env:` and are validated with regular expressions before use.
+
+name: inclusiveci-scan
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: inclusiveci-scan-pr-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+env:
+  RUN_ID_NAMESPACE: f5d1af72-93b8-5eba-8b81-fbdc49bbba23
+  EXPECTED_MANIFEST_SHA256: 80fe7a0103b55f5c482cba8aeda56f9a2911bc68b51646ef7e530db9911af2ac
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  scan:
+    name: inclusiveci-scan
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      # Trusted scanner, contracts, and manifest: always the reviewed PR base commit, never PR-selected code.
+      - name: Check out trusted scanner at PR base SHA
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          path: trusted
+          fetch-depth: 0
+          persist-credentials: false
+
+      # PR head commit, used only as a local Git source for the fetch below. Nothing in it is executed here;
+      # the scanner builds the candidate itself with `git archive` into a temporary directory.
+      - name: Check out PR head SHA (Git source only)
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          path: pr-head
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Fetch PR head SHA into the trusted repository
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          hex40='^[0-9a-f]{40}$'
+          [[ "$BASE_SHA" =~ $hex40 ]] || { echo "::error::base SHA is not 40 lowercase hex"; exit 1; }
+          [[ "$HEAD_SHA" =~ $hex40 ]] || { echo "::error::head SHA is not 40 lowercase hex"; exit 1; }
+          trusted="$GITHUB_WORKSPACE/trusted"
+          prhead="$GITHUB_WORKSPACE/pr-head"
+          [[ "$(git -C "$trusted" rev-parse --verify 'HEAD^{commit}')" == "$BASE_SHA" ]] \
+            || { echo "::error::trusted checkout is not at the PR base SHA"; exit 1; }
+          [[ "$(git -C "$prhead" rev-parse --verify 'HEAD^{commit}')" == "$HEAD_SHA" ]] \
+            || { echo "::error::PR head checkout is not at the PR head SHA"; exit 1; }
+          git -C "$trusted" fetch --no-tags --no-recurse-submodules "$prhead" '+HEAD:refs/inclusiveci/pr-head'
+          [[ "$(git -C "$trusted" rev-parse --verify 'refs/inclusiveci/pr-head^{commit}')" == "$HEAD_SHA" ]] \
+            || { echo "::error::fetched PR head does not match the PR head SHA"; exit 1; }
+          git -C "$trusted" cat-file -e "${HEAD_SHA}^{commit}"
+          rm -rf -- "$prhead"
+
+      - name: Compute merge base, run context, and identity
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          BASE_REF: ${{ github.event.pull_request.base.ref }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          REPOSITORY_ID: ${{ github.repository_id }}
+          REPOSITORY_FULL_NAME: ${{ github.repository }}
+          WORKFLOW_RUN_ID: ${{ github.run_id }}
+          RUN_ATTEMPT: ${{ github.run_attempt }}
+        run: |
+          set -euo pipefail
+          hex40='^[0-9a-f]{40}$'
+          posint='^[1-9][0-9]{0,15}$'
+          fullname='^[A-Za-z0-9][A-Za-z0-9-]{0,38}/[A-Za-z0-9._-]{1,100}$'
+          for v in BASE_SHA HEAD_SHA; do
+            [[ "${!v}" =~ $hex40 ]] || { echo "::error::$v is not 40 lowercase hex"; exit 1; }
+          done
+          for v in PR_NUMBER REPOSITORY_ID WORKFLOW_RUN_ID RUN_ATTEMPT; do
+            [[ "${!v}" =~ $posint ]] || { echo "::error::$v is not a positive integer"; exit 1; }
+          done
+          (( RUN_ATTEMPT <= 100 )) || { echo "::error::run attempt exceeds the scanner limit of 100"; exit 1; }
+          [[ "$REPOSITORY_FULL_NAME" =~ $fullname ]] || { echo "::error::repository full name is malformed"; exit 1; }
+          [[ "$BASE_REF" == "main" ]] || { echo "::error::PR base ref is not main"; exit 1; }
+
+          trusted="$GITHUB_WORKSPACE/trusted"
+          bases="$(git -C "$trusted" merge-base --all "$BASE_SHA" "$HEAD_SHA")"
+          mapfile -t base_list <<< "$bases"
+          (( ${#base_list[@]} == 1 )) || { echo "::error::expected exactly one merge base"; exit 1; }
+          MERGE_BASE="${base_list[0]}"
+          [[ "$MERGE_BASE" =~ $hex40 ]] || { echo "::error::merge base is not 40 lowercase hex"; exit 1; }
+          export MERGE_BASE
+          echo "merge base: $MERGE_BASE"
+
+          # Run contexts live outside Source/scanner and Source/contracts so the trusted tree stays clean.
+          work="$RUNNER_TEMP/inclusiveci"
+          rm -rf -- "$work"
+          install -d -m 700 "$work" "$work/context"
+          export INCLUSIVECI_WORK="$work"
+
+          python3 - <<'PY'
+          import json, os, uuid
+
+          env = os.environ
+          repo_id = int(env["REPOSITORY_ID"])
+          gh_run_id = int(env["WORKFLOW_RUN_ID"])
+          attempt = int(env["RUN_ATTEMPT"])
+          pr_number = int(env["PR_NUMBER"])
+          run_uuid = str(uuid.uuid5(uuid.UUID(env["RUN_ID_NAMESPACE"]), f"{repo_id}:{gh_run_id}"))
+          comparison = {
+              "baseSelection": "MERGE_BASE",
+              "baseSha": env["MERGE_BASE"],
+              "headSha": env["HEAD_SHA"],
+          }
+          work = env["INCLUSIVECI_WORK"]
+
+          def write(path, value):
+              with open(path, "x", encoding="utf-8") as f:
+                  json.dump(value, f, indent=2)
+                  f.write("\n")
+
+          for side in ("BASE", "HEAD"):
+              write(os.path.join(work, "context", f"{side}.json"), {
+                  "runId": run_uuid,
+                  "attempt": attempt,
+                  "repository": {"id": repo_id, "fullName": env["REPOSITORY_FULL_NAME"]},
+                  "pullRequestNumber": pr_number,
+                  "side": side,
+                  "comparison": comparison,
+              })
+
+          # Untrusted claim; the ingester recomputes every value from GitHub API facts.
+          write(os.path.join(work, "identity.json"), {
+              "run_id": gh_run_id,
+              "run_attempt": attempt,
+              "pull_request_number": pr_number,
+              "head_sha": env["HEAD_SHA"],
+              "base_sha": env["BASE_SHA"],
+              "merge_base": env["MERGE_BASE"],
+              "runId": run_uuid,
+          })
+          print(f"runId: {run_uuid}")
+          PY
+
+      - name: Set up Node 26.12.1
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 26.12.1
+          package-manager-cache: false
+
+      - name: Install contracts dependencies
+        working-directory: trusted/Source/contracts
+        run: npm ci --no-audit --no-fund
+
+      - name: Install scanner dependencies
+        working-directory: trusted/Source/scanner
+        run: npm ci --no-audit --no-fund
+
+      - name: Install Chromium for the pinned Playwright
+        working-directory: trusted/Source/scanner
+        run: npx playwright install --with-deps chromium
+
+      # Exit 0 only for a valid COMPLETE result; 1 or 2 fail this step and therefore the job.
+      - name: Canonical BASE scan (merge base)
+        working-directory: trusted/Source/scanner
+        run: |
+          set -euo pipefail
+          node src/cli.ts scan \
+            --context "$RUNNER_TEMP/inclusiveci/context/BASE.json" \
+            --out out/BASE \
+            --expect-manifest-sha256 "$EXPECTED_MANIFEST_SHA256"
+
+      - name: Canonical HEAD scan (PR head)
+        working-directory: trusted/Source/scanner
+        run: |
+          set -euo pipefail
+          node src/cli.ts scan \
+            --context "$RUNNER_TEMP/inclusiveci/context/HEAD.json" \
+            --out out/HEAD \
+            --expect-manifest-sha256 "$EXPECTED_MANIFEST_SHA256"
+
+      # Copies only the five allowlisted files into a fresh staging directory whose root becomes the artifact root:
+      #   BASE/scan-result.json  BASE/provenance.json  HEAD/scan-result.json  HEAD/provenance.json  identity.json
+      # Runs even after a failure so partial evidence is kept, and fails the job if any file is missing.
+      - name: Stage evidence (allowlisted files only)
+        if: always()
+        run: |
+          set -euo pipefail
+          work="$RUNNER_TEMP/inclusiveci"
+          out="$GITHUB_WORKSPACE/trusted/Source/scanner/out"
+          stage="$work/evidence"
+          rm -rf -- "$stage"
+          install -d -m 700 "$stage" "$stage/BASE" "$stage/HEAD"
+          missing=0
+          copy() {
+            local src="$1" dest="$2"
+            if [[ -f "$src" && ! -L "$src" ]] && (( $(stat -c %s -- "$src") <= 1048576 )); then
+              cp -- "$src" "$stage/$dest"
+            else
+              echo "::error::required evidence file missing or invalid: $dest"
+              missing=1
+            fi
+          }
+          copy "$out/BASE/scan-result.json" BASE/scan-result.json
+          copy "$out/BASE/provenance.json" BASE/provenance.json
+          copy "$out/HEAD/scan-result.json" HEAD/scan-result.json
+          copy "$out/HEAD/provenance.json" HEAD/provenance.json
+          copy "$work/identity.json" identity.json
+          find "$stage" -type f -printf '%P %s\n' | sort
+          exit "$missing"
+
+      - name: Upload inclusiveci-evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: inclusiveci-evidence
+          path: ${{ runner.temp }}/inclusiveci/evidence/
+          if-no-files-found: error
+          retention-days: 3
+          include-hidden-files: false
+          overwrite: false

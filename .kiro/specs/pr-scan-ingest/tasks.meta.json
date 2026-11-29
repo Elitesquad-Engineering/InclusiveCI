@@ -1,0 +1,349 @@
+{
+  "pbtResults": {
+    "1.2 Write property test for loopback-only backend acceptance": {
+      "status": "passed",
+      "lastRunTimestamp": 1795912399114
+    },
+    "3.2 Write property tests for the metadata, conclusion, PR, staleness, protected-path, and artifact gates": {
+      "status": "passed",
+      "lastRunTimestamp": 1795912818299
+    },
+    "5.2 Write property test for evidence document cross-field agreement": {
+      "status": "passed",
+      "lastRunTimestamp": 1795912826920
+    },
+    "4.2 Write property tests for ZIP safety and round-trip": {
+      "status": "passed",
+      "lastRunTimestamp": 1795912875205
+    },
+    "6.2 Write property test for state idempotence": {
+      "status": "passed",
+      "lastRunTimestamp": 1795913378644
+    }
+  },
+  "executionHistory": {
+    "1.1 Create package scaffold, config loader, and gateway interface": [
+      {
+        "executionId": "56c93763-31ef-4e1c-a2f2-c858916a07c4",
+        "chatSessionId": "sess_a14995e5-c0fc-4a10-9579-ae6917cac436",
+        "timestamp": 1795912086101
+      },
+      {
+        "executionId": "56c93763-31ef-4e1c-a2f2-c858916a07c4",
+        "chatSessionId": "sess_a14995e5-c0fc-4a10-9579-ae6917cac436",
+        "timestamp": 1795912090077
+      },
+      {
+        "executionId": "56c93763-31ef-4e1c-a2f2-c858916a07c4",
+        "chatSessionId": "sess_a14995e5-c0fc-4a10-9579-ae6917cac436",
+        "timestamp": 1795912331130
+      }
+    ],
+    "1.2 Write property test for loopback-only backend acceptance": [
+      {
+        "executionId": "56c93763-31ef-4e1c-a2f2-c858916a07c4",
+        "chatSessionId": "sess_a14995e5-c0fc-4a10-9579-ae6917cac436",
+        "timestamp": 1795912086127
+      },
+      {
+        "executionId": "56c93763-31ef-4e1c-a2f2-c858916a07c4",
+        "chatSessionId": "sess_a14995e5-c0fc-4a10-9579-ae6917cac436",
+        "timestamp": 1795912335528
+      },
+      {
+        "executionId": "56c93763-31ef-4e1c-a2f2-c858916a07c4",
+        "chatSessionId": "sess_a14995e5-c0fc-4a10-9579-ae6917cac436",
+        "timestamp": 1795912661588
+      }
+    ],
+    "2.1 Write the workflow template": [
+      {
+        "executionId": "56c93763-31ef-4e1c-a2f2-c858916a07c4",
+        "chatSessionId": "sess_a14995e5-c0fc-4a10-9579-ae6917cac436",
+        "timestamp": 1795912086151
+      },
+      {
+        "executionId": "56c93763-31ef-4e1c-a2f2-c858916a07c4",
+        "chatSessionId": "sess_a14995e5-c0fc-4a10-9579-ae6917cac436",
+        "timestamp": 1795912336453
+      },
+      {
+        "executionId": "56c93763-31ef-4e1c-a2f2-c858916a07c4",
+        "chatSessionId": "sess_a14995e5-c0fc-4a10-9579-ae6917cac436",
+        "timestamp": 1795912662401
+      }
+    ],
+    "2.2 Write static workflow-template test": [
+      {
+        "executionId": "56c93763-31ef-4e1c-a2f2-c858916a07c4",
+        "chatSessionId": "sess_a14995e5-c0fc-4a10-9579-ae6917cac436",
+        "timestamp": 1795912086173
+      },
+      {
+        "executionId": "56c93763-31ef-4e1c-a2f2-c858916a07c4",
+        "chatSessionId": "sess_a14995e5-c0fc-4a10-9579-ae6917cac436",
+        "timestamp": 1795912673964
+      },
+      {
+        "executionId": "56c93763-31ef-4e1c-a2f2-c858916a07c4",
+        "chatSessionId": "sess_a14995e5-c0fc-4a10-9579-ae6917cac436",
+        "timestamp": 1795913221764
+      }
+    ],
+    "3.1 Implement the four pre-artifact and artifact validators": [
+      {
+        "executionId": "56c93763-31ef-4e1c-a2f2-c858916a07c4",
+        "chatSessionId": "sess_a14995e5-c0fc-4a10-9579-ae6917cac436",
+        "timestamp": 1795912086202
+      },
+      {
+        "executionId": "56c93763-31ef-4e1c-a2f2-c858916a07c4",
+        "chatSessionId": "sess_a14995e5-c0fc-4a10-9579-ae6917cac436",
+        "timestamp": 1795912338096
+      },
+      {
+        "executionId": "56c93763-31ef-4e1c-a2f2-c858916a07c4",
+        "chatSessionId": "sess_a14995e5-c0fc-4a10-9579-ae6917cac436",
+        "timestamp": 1795912663965
+      }
+    ],
+    "3.2 Write property tests for the metadata, conclusion, PR, staleness, protected-path, and artifact gates": [
+      {
+        "executionId": "56c93763-31ef-4e1c-a2f2-c858916a07c4",
+        "chatSessionId": "sess_a14995e5-c0fc-4a10-9579-ae6917cac436",
+        "timestamp": 1795912086221
+      },
+      {
+        "executionId": "56c93763-31ef-4e1c-a2f2-c858916a07c4",
+        "chatSessionId": "sess_a14995e5-c0fc-4a10-9579-ae6917cac436",
+        "timestamp": 1795912675178
+      },
+      {
+        "executionId": "56c93763-31ef-4e1c-a2f2-c858916a07c4",
+        "chatSessionId": "sess_a14995e5-c0fc-4a10-9579-ae6917cac436",
+        "timestamp": 1795913219249
+      }
+    ],
+    "4.1 Implement `src/zip/parse.ts`": [
+      {
+        "executionId": "56c93763-31ef-4e1c-a2f2-c858916a07c4",
+        "chatSessionId": "sess_a14995e5-c0fc-4a10-9579-ae6917cac436",
+        "timestamp": 1795912086237
+      },
+      {
+        "executionId": "56c93763-31ef-4e1c-a2f2-c858916a07c4",
+        "chatSessionId": "sess_a14995e5-c0fc-4a10-9579-ae6917cac436",
+        "timestamp": 1795912339011
+      },
+      {
+        "executionId": "56c93763-31ef-4e1c-a2f2-c858916a07c4",
+        "chatSessionId": "sess_a14995e5-c0fc-4a10-9579-ae6917cac436",
+        "timestamp": 1795912665451
+      }
+    ],
+    "4.2 Write property tests for ZIP safety and round-trip": [
+      {
+        "executionId": "56c93763-31ef-4e1c-a2f2-c858916a07c4",
+        "chatSessionId": "sess_a14995e5-c0fc-4a10-9579-ae6917cac436",
+        "timestamp": 1795912086254
+      },
+      {
+        "executionId": "56c93763-31ef-4e1c-a2f2-c858916a07c4",
+        "chatSessionId": "sess_a14995e5-c0fc-4a10-9579-ae6917cac436",
+        "timestamp": 1795912676718
+      },
+      {
+        "executionId": "56c93763-31ef-4e1c-a2f2-c858916a07c4",
+        "chatSessionId": "sess_a14995e5-c0fc-4a10-9579-ae6917cac436",
+        "timestamp": 1795913220256
+      }
+    ],
+    "5.1 Implement runId and document validator": [
+      {
+        "executionId": "56c93763-31ef-4e1c-a2f2-c858916a07c4",
+        "chatSessionId": "sess_a14995e5-c0fc-4a10-9579-ae6917cac436",
+        "timestamp": 1795912086270
+      },
+      {
+        "executionId": "56c93763-31ef-4e1c-a2f2-c858916a07c4",
+        "chatSessionId": "sess_a14995e5-c0fc-4a10-9579-ae6917cac436",
+        "timestamp": 1795912339831
+      },
+      {
+        "executionId": "56c93763-31ef-4e1c-a2f2-c858916a07c4",
+        "chatSessionId": "sess_a14995e5-c0fc-4a10-9579-ae6917cac436",
+        "timestamp": 1795912666176
+      }
+    ],
+    "5.2 Write property test for evidence document cross-field agreement": [
+      {
+        "executionId": "56c93763-31ef-4e1c-a2f2-c858916a07c4",
+        "chatSessionId": "sess_a14995e5-c0fc-4a10-9579-ae6917cac436",
+        "timestamp": 1795912086287
+      },
+      {
+        "executionId": "56c93763-31ef-4e1c-a2f2-c858916a07c4",
+        "chatSessionId": "sess_a14995e5-c0fc-4a10-9579-ae6917cac436",
+        "timestamp": 1795912677646
+      },
+      {
+        "executionId": "56c93763-31ef-4e1c-a2f2-c858916a07c4",
+        "chatSessionId": "sess_a14995e5-c0fc-4a10-9579-ae6917cac436",
+        "timestamp": 1795913222558
+      }
+    ],
+    "6.1 Implement registrar, uploader, state, lock, orchestration, and CLI": [
+      {
+        "executionId": "56c93763-31ef-4e1c-a2f2-c858916a07c4",
+        "chatSessionId": "sess_a14995e5-c0fc-4a10-9579-ae6917cac436",
+        "timestamp": 1795912086303
+      },
+      {
+        "executionId": "56c93763-31ef-4e1c-a2f2-c858916a07c4",
+        "chatSessionId": "sess_a14995e5-c0fc-4a10-9579-ae6917cac436",
+        "timestamp": 1795912678875
+      },
+      {
+        "executionId": "56c93763-31ef-4e1c-a2f2-c858916a07c4",
+        "chatSessionId": "sess_a14995e5-c0fc-4a10-9579-ae6917cac436",
+        "timestamp": 1795913217783
+      }
+    ],
+    "6.2 Write property test for state idempotence": [
+      {
+        "executionId": "56c93763-31ef-4e1c-a2f2-c858916a07c4",
+        "chatSessionId": "sess_a14995e5-c0fc-4a10-9579-ae6917cac436",
+        "timestamp": 1795912086320
+      },
+      {
+        "executionId": "56c93763-31ef-4e1c-a2f2-c858916a07c4",
+        "chatSessionId": "sess_a14995e5-c0fc-4a10-9579-ae6917cac436",
+        "timestamp": 1795913227534
+      },
+      {
+        "executionId": "56c93763-31ef-4e1c-a2f2-c858916a07c4",
+        "chatSessionId": "sess_a14995e5-c0fc-4a10-9579-ae6917cac436",
+        "timestamp": 1795913462612
+      }
+    ],
+    "6.3 Write integration tests for acceptance scenarios A–H against the fake gateway and a fake backend": [
+      {
+        "executionId": "56c93763-31ef-4e1c-a2f2-c858916a07c4",
+        "chatSessionId": "sess_a14995e5-c0fc-4a10-9579-ae6917cac436",
+        "timestamp": 1795912086337
+      },
+      {
+        "executionId": "56c93763-31ef-4e1c-a2f2-c858916a07c4",
+        "chatSessionId": "sess_a14995e5-c0fc-4a10-9579-ae6917cac436",
+        "timestamp": 1795913228361
+      },
+      {
+        "executionId": "56c93763-31ef-4e1c-a2f2-c858916a07c4",
+        "chatSessionId": "sess_a14995e5-c0fc-4a10-9579-ae6917cac436",
+        "timestamp": 1795913463342
+      }
+    ],
+    "7.1 Write README and snapshot plan": [
+      {
+        "executionId": "56c93763-31ef-4e1c-a2f2-c858916a07c4",
+        "chatSessionId": "sess_a14995e5-c0fc-4a10-9579-ae6917cac436",
+        "timestamp": 1795912086354
+      },
+      {
+        "executionId": "56c93763-31ef-4e1c-a2f2-c858916a07c4",
+        "chatSessionId": "sess_a14995e5-c0fc-4a10-9579-ae6917cac436",
+        "timestamp": 1795913466836
+      },
+      {
+        "executionId": "56c93763-31ef-4e1c-a2f2-c858916a07c4",
+        "chatSessionId": "sess_a14995e5-c0fc-4a10-9579-ae6917cac436",
+        "timestamp": 1795913911161
+      }
+    ],
+    "7.2 Run the full test suite and report": [
+      {
+        "executionId": "56c93763-31ef-4e1c-a2f2-c858916a07c4",
+        "chatSessionId": "sess_a14995e5-c0fc-4a10-9579-ae6917cac436",
+        "timestamp": 1795912086372
+      },
+      {
+        "executionId": "56c93763-31ef-4e1c-a2f2-c858916a07c4",
+        "chatSessionId": "sess_a14995e5-c0fc-4a10-9579-ae6917cac436",
+        "timestamp": 1795913914828
+      },
+      {
+        "executionId": "56c93763-31ef-4e1c-a2f2-c858916a07c4",
+        "chatSessionId": "sess_a14995e5-c0fc-4a10-9579-ae6917cac436",
+        "timestamp": 1795914051975
+      }
+    ],
+    "1. Scaffold ingester package, config, and GitHub gateway": [
+      {
+        "executionId": "56c93763-31ef-4e1c-a2f2-c858916a07c4",
+        "chatSessionId": "sess_a14995e5-c0fc-4a10-9579-ae6917cac436",
+        "timestamp": 1795912661616
+      }
+    ],
+    "3. Implement metadata, PR, path, and artifact validators": [
+      {
+        "executionId": "56c93763-31ef-4e1c-a2f2-c858916a07c4",
+        "chatSessionId": "sess_a14995e5-c0fc-4a10-9579-ae6917cac436",
+        "timestamp": 1795913219276
+      }
+    ],
+    "4. Implement the strict in-memory ZIP parser": [
+      {
+        "executionId": "56c93763-31ef-4e1c-a2f2-c858916a07c4",
+        "chatSessionId": "sess_a14995e5-c0fc-4a10-9579-ae6917cac436",
+        "timestamp": 1795913220282
+      }
+    ],
+    "2. Draft the scan workflow template and its static test": [
+      {
+        "executionId": "56c93763-31ef-4e1c-a2f2-c858916a07c4",
+        "chatSessionId": "sess_a14995e5-c0fc-4a10-9579-ae6917cac436",
+        "timestamp": 1795913221791
+      }
+    ],
+    "5. Implement runId and evidence-document validation": [
+      {
+        "executionId": "56c93763-31ef-4e1c-a2f2-c858916a07c4",
+        "chatSessionId": "sess_a14995e5-c0fc-4a10-9579-ae6917cac436",
+        "timestamp": 1795913222584
+      }
+    ],
+    "6. Implement registration, upload, state, lock, and orchestration": [
+      {
+        "executionId": "56c93763-31ef-4e1c-a2f2-c858916a07c4",
+        "chatSessionId": "sess_a14995e5-c0fc-4a10-9579-ae6917cac436",
+        "timestamp": 1795913463370
+      }
+    ],
+    "7. Write documentation, snapshot plan, and run the full test suite": [
+      {
+        "executionId": "56c93763-31ef-4e1c-a2f2-c858916a07c4",
+        "chatSessionId": "sess_a14995e5-c0fc-4a10-9579-ae6917cac436",
+        "timestamp": 1795914052002
+      }
+    ],
+    "8.1 Write demonstration evidence and runbook documentation": [
+      {
+        "executionId": "36e68961-48a9-458c-8cfc-9542a94eca21",
+        "chatSessionId": "sess_a14995e5-c0fc-4a10-9579-ae6917cac436",
+        "timestamp": 1795917492129
+      },
+      {
+        "executionId": "36e68961-48a9-458c-8cfc-9542a94eca21",
+        "chatSessionId": "sess_a14995e5-c0fc-4a10-9579-ae6917cac436",
+        "timestamp": 1795917782663
+      }
+    ],
+    "8. Integration documentation and demonstration evidence": [
+      {
+        "executionId": "36e68961-48a9-458c-8cfc-9542a94eca21",
+        "chatSessionId": "sess_a14995e5-c0fc-4a10-9579-ae6917cac436",
+        "timestamp": 1795917782688
+      }
+    ]
+  }
+}
