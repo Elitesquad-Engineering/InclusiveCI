@@ -1,0 +1,130 @@
+{
+  "pbtResults": {},
+  "executionHistory": {
+    "1. Scaffold the scanner package and prove contract reuse": [
+      {
+        "executionId": "09573e14-6c91-4206-b9b2-b7aedb4a8350",
+        "chatSessionId": "sess_93c16604-4c69-4d1d-a98b-d1dd30c4e296",
+        "timestamp": 1795664565280
+      },
+      {
+        "executionId": "09573e14-6c91-4206-b9b2-b7aedb4a8350",
+        "chatSessionId": "sess_93c16604-4c69-4d1d-a98b-d1dd30c4e296",
+        "timestamp": 1795664675994
+      }
+    ],
+    "2. Load trusted inputs, enforce execution modes, and measure provenance": [
+      {
+        "executionId": "ce0c0107-0619-4854-b3a6-0810da1e2488",
+        "chatSessionId": "sess_3c74b8d4-d534-4a27-90c4-5bf0120bdf64",
+        "timestamp": 1795664714644
+      },
+      {
+        "executionId": "ce0c0107-0619-4854-b3a6-0810da1e2488",
+        "chatSessionId": "sess_3c74b8d4-d534-4a27-90c4-5bf0120bdf64",
+        "timestamp": 1795664975248
+      },
+      {
+        "executionId": "953f224a-d584-4bfe-8b05-6a1ef7cead58",
+        "chatSessionId": "sess_3c74b8d4-d534-4a27-90c4-5bf0120bdf64",
+        "timestamp": 1795665732199
+      },
+      {
+        "executionId": "953f224a-d584-4bfe-8b05-6a1ef7cead58",
+        "chatSessionId": "sess_3c74b8d4-d534-4a27-90c4-5bf0120bdf64",
+        "timestamp": 1795666170293
+      }
+    ],
+    "3. Build and serve the real harness, and prepare state pages": [
+      {
+        "executionId": "503ff654-74dc-477f-b710-99f4991ad884",
+        "chatSessionId": "sess_3c74b8d4-d534-4a27-90c4-5bf0120bdf64",
+        "timestamp": 1795666265706
+      },
+      {
+        "executionId": "503ff654-74dc-477f-b710-99f4991ad884",
+        "chatSessionId": "sess_3c74b8d4-d534-4a27-90c4-5bf0120bdf64",
+        "timestamp": 1795667424987
+      }
+    ],
+    "4. Implement axe state preparation, axe checks, and the three keyboard scenarios": [
+      {
+        "executionId": "60250038-1070-4cce-8352-dbee4e7e42bc",
+        "chatSessionId": "sess_3c74b8d4-d534-4a27-90c4-5bf0120bdf64",
+        "timestamp": 1795667526182
+      },
+      {
+        "executionId": "60250038-1070-4cce-8352-dbee4e7e42bc",
+        "chatSessionId": "sess_3c74b8d4-d534-4a27-90c4-5bf0120bdf64",
+        "timestamp": 1795668080314
+      }
+    ],
+    "5. Assemble, validate, and write the scan result": [
+      {
+        "executionId": "97872068-8bbc-4568-a34a-38cbe6e5d6f0",
+        "chatSessionId": "sess_3c74b8d4-d534-4a27-90c4-5bf0120bdf64",
+        "timestamp": 1795668198141
+      },
+      {
+        "executionId": "97872068-8bbc-4568-a34a-38cbe6e5d6f0",
+        "chatSessionId": "sess_3c74b8d4-d534-4a27-90c4-5bf0120bdf64",
+        "timestamp": 1795668881311
+      }
+    ],
+    "5.1 Task 5a: Harden output ownership, concurrency safety, and evidence integrity": [
+      {
+        "executionId": "eb5b8fed-f343-4d62-ace2-fa25ef26b870",
+        "chatSessionId": "sess_a14995e5-c0fc-4a10-9579-ae6917cac436",
+        "timestamp": 1795679105619
+      },
+      {
+        "executionId": "eb5b8fed-f343-4d62-ace2-fa25ef26b870",
+        "chatSessionId": "sess_a14995e5-c0fc-4a10-9579-ae6917cac436",
+        "timestamp": 1795679488687
+      }
+    ],
+    "6. Run fixture self-tests and end-to-end scans": [
+      {
+        "executionId": "daf34ac1-8886-4889-93a6-2bbea9a8bcc2",
+        "chatSessionId": "sess_a14995e5-c0fc-4a10-9579-ae6917cac436",
+        "timestamp": 1795680241504
+      },
+      {
+        "executionId": "daf34ac1-8886-4889-93a6-2bbea9a8bcc2",
+        "chatSessionId": "sess_a14995e5-c0fc-4a10-9579-ae6917cac436",
+        "timestamp": 1795681205338
+      }
+    ],
+    "6.1 Self-test child-error handling and persisted evidence digests": [
+      {
+        "executionId": "4f308fa1-b374-432f-8a7b-4f64e167d130",
+        "chatSessionId": "sess_a14995e5-c0fc-4a10-9579-ae6917cac436",
+        "timestamp": 1795681375152
+      },
+      {
+        "executionId": "4f308fa1-b374-432f-8a7b-4f64e167d130",
+        "chatSessionId": "sess_a14995e5-c0fc-4a10-9579-ae6917cac436",
+        "timestamp": 1795682169155
+      }
+    ],
+    "6.2 Fail-closed classification of self-test child errors": [
+      {
+        "executionId": "4e4d392b-a917-4264-9f0e-df61b1de9632",
+        "chatSessionId": "sess_a14995e5-c0fc-4a10-9579-ae6917cac436",
+        "timestamp": 1795682307921
+      },
+      {
+        "executionId": "4e4d392b-a917-4264-9f0e-df61b1de9632",
+        "chatSessionId": "sess_a14995e5-c0fc-4a10-9579-ae6917cac436",
+        "timestamp": 1795682822457
+      }
+    ],
+    "7. Document the scanner": [
+      {
+        "executionId": "c1271139-43f6-45f4-8214-00fb318183cd",
+        "chatSessionId": "sess_a14995e5-c0fc-4a10-9579-ae6917cac436",
+        "timestamp": 1795683251345
+      }
+    ]
+  }
+}

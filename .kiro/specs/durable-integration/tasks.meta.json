@@ -1,0 +1,101 @@
+{
+  "pbtResults": {},
+  "executionHistory": {
+    "1. Add Spring Boot and Spring Modulith to the build": [
+      {
+        "executionId": "35cfab9a-7eaf-4fa0-ab02-2c37f927c590",
+        "chatSessionId": "sess_a14995e5-c0fc-4a10-9579-ae6917cac436",
+        "timestamp": 1795771994118
+      },
+      {
+        "executionId": "35cfab9a-7eaf-4fa0-ab02-2c37f927c590",
+        "chatSessionId": "sess_a14995e5-c0fc-4a10-9579-ae6917cac436",
+        "timestamp": 1795772177777
+      }
+    ],
+    "2. Implement the Finding Evaluation facade": [
+      {
+        "executionId": "35cfab9a-7eaf-4fa0-ab02-2c37f927c590",
+        "chatSessionId": "sess_a14995e5-c0fc-4a10-9579-ae6917cac436",
+        "timestamp": 1795772177835
+      },
+      {
+        "executionId": "35cfab9a-7eaf-4fa0-ab02-2c37f927c590",
+        "chatSessionId": "sess_a14995e5-c0fc-4a10-9579-ae6917cac436",
+        "timestamp": 1795772413203
+      }
+    ],
+    "3. Add Flyway migrations and database test support": [
+      {
+        "executionId": "35cfab9a-7eaf-4fa0-ab02-2c37f927c590",
+        "chatSessionId": "sess_a14995e5-c0fc-4a10-9579-ae6917cac436",
+        "timestamp": 1795773593216
+      },
+      {
+        "executionId": "35cfab9a-7eaf-4fa0-ab02-2c37f927c590",
+        "chatSessionId": "sess_a14995e5-c0fc-4a10-9579-ae6917cac436",
+        "timestamp": 1795773910100
+      }
+    ],
+    "4. Implement trusted run registration": [
+      {
+        "executionId": "35cfab9a-7eaf-4fa0-ab02-2c37f927c590",
+        "chatSessionId": "sess_a14995e5-c0fc-4a10-9579-ae6917cac436",
+        "timestamp": 1795773910676
+      },
+      {
+        "executionId": "35cfab9a-7eaf-4fa0-ab02-2c37f927c590",
+        "chatSessionId": "sess_a14995e5-c0fc-4a10-9579-ae6917cac436",
+        "timestamp": 1795774555780
+      }
+    ],
+    "5. Implement evidence ingestion, evaluation and outbox enqueue": [
+      {
+        "executionId": "35cfab9a-7eaf-4fa0-ab02-2c37f927c590",
+        "chatSessionId": "sess_a14995e5-c0fc-4a10-9579-ae6917cac436",
+        "timestamp": 1795774558812
+      },
+      {
+        "executionId": "35cfab9a-7eaf-4fa0-ab02-2c37f927c590",
+        "chatSessionId": "sess_a14995e5-c0fc-4a10-9579-ae6917cac436",
+        "timestamp": 1795775143966
+      }
+    ],
+    "6. Implement the check publisher with a fake GitHub client": [
+      {
+        "executionId": "35cfab9a-7eaf-4fa0-ab02-2c37f927c590",
+        "chatSessionId": "sess_a14995e5-c0fc-4a10-9579-ae6917cac436",
+        "timestamp": 1795775149218
+      },
+      {
+        "executionId": "35cfab9a-7eaf-4fa0-ab02-2c37f927c590",
+        "chatSessionId": "sess_a14995e5-c0fc-4a10-9579-ae6917cac436",
+        "timestamp": 1795775881770
+      }
+    ],
+    "7. Implement the GitHub App client": [
+      {
+        "executionId": "35cfab9a-7eaf-4fa0-ab02-2c37f927c590",
+        "chatSessionId": "sess_a14995e5-c0fc-4a10-9579-ae6917cac436",
+        "timestamp": 1795775882298
+      },
+      {
+        "executionId": "35cfab9a-7eaf-4fa0-ab02-2c37f927c590",
+        "chatSessionId": "sess_a14995e5-c0fc-4a10-9579-ae6917cac436",
+        "timestamp": 1795776442290
+      }
+    ],
+    "8. Final checkpoint - Ensure all tests pass": [
+      {
+        "executionId": "35cfab9a-7eaf-4fa0-ab02-2c37f927c590",
+        "chatSessionId": "sess_a14995e5-c0fc-4a10-9579-ae6917cac436",
+        "timestamp": 1795776445220
+      },
+      {
+        "executionId": "35cfab9a-7eaf-4fa0-ab02-2c37f927c590",
+        "chatSessionId": "sess_a14995e5-c0fc-4a10-9579-ae6917cac436",
+        "timestamp": 1795776638557
+      }
+    ]
+  }
+}

@@ -1,0 +1,359 @@
+{
+  "pbtResults": {},
+  "executionHistory": {
+    "1. Scaffold the Maven project with a pinned, checksum-verified wrapper": [
+      {
+        "executionId": "043f6411-7ebc-4a2c-8aeb-5ab1e6208799",
+        "chatSessionId": "sess_a14995e5-c0fc-4a10-9579-ae6917cac436",
+        "timestamp": 1795726894334
+      }
+    ],
+    "2.1 Create the input, scan result, provenance, and output records and enums from the Data Models section": [
+      {
+        "executionId": "91fe8e1e-c0a0-4eeb-9826-843798e7293f",
+        "chatSessionId": "sess_a14995e5-c0fc-4a10-9579-ae6917cac436",
+        "timestamp": 1795727324815
+      },
+      {
+        "executionId": "91fe8e1e-c0a0-4eeb-9826-843798e7293f",
+        "chatSessionId": "sess_a14995e5-c0fc-4a10-9579-ae6917cac436",
+        "timestamp": 1795727537599
+      }
+    ],
+    "2.2 Write unit tests for `ExpectedComparison` validation and record null-rejection": [
+      {
+        "executionId": "91fe8e1e-c0a0-4eeb-9826-843798e7293f",
+        "chatSessionId": "sess_a14995e5-c0fc-4a10-9579-ae6917cac436",
+        "timestamp": 1795727541296
+      },
+      {
+        "executionId": "91fe8e1e-c0a0-4eeb-9826-843798e7293f",
+        "chatSessionId": "sess_a14995e5-c0fc-4a10-9579-ae6917cac436",
+        "timestamp": 1795727748168
+      }
+    ],
+    "2. Implement the domain model": [
+      {
+        "executionId": "91fe8e1e-c0a0-4eeb-9826-843798e7293f",
+        "chatSessionId": "sess_a14995e5-c0fc-4a10-9579-ae6917cac436",
+        "timestamp": 1795727748212
+      }
+    ],
+    "3.1 Implement `Fingerprinter.fp1(Finding)`": [
+      {
+        "executionId": "476418b2-6314-4458-8e32-65545d251e31",
+        "chatSessionId": "sess_a14995e5-c0fc-4a10-9579-ae6917cac436",
+        "timestamp": 1795728949178
+      },
+      {
+        "executionId": "476418b2-6314-4458-8e32-65545d251e31",
+        "chatSessionId": "sess_a14995e5-c0fc-4a10-9579-ae6917cac436",
+        "timestamp": 1795729135894
+      }
+    ],
+    "3.2 Write unit tests for the fingerprint (T-FP)": [
+      {
+        "executionId": "476418b2-6314-4458-8e32-65545d251e31",
+        "chatSessionId": "sess_a14995e5-c0fc-4a10-9579-ae6917cac436",
+        "timestamp": 1795729140291
+      },
+      {
+        "executionId": "476418b2-6314-4458-8e32-65545d251e31",
+        "chatSessionId": "sess_a14995e5-c0fc-4a10-9579-ae6917cac436",
+        "timestamp": 1795729278473
+      }
+    ],
+    "3. Implement the fp1 fingerprint": [
+      {
+        "executionId": "476418b2-6314-4458-8e32-65545d251e31",
+        "chatSessionId": "sess_a14995e5-c0fc-4a10-9579-ae6917cac436",
+        "timestamp": 1795729278502
+      }
+    ],
+    "4.1 Implement `StrictJson`, `ContractSchemas`, and `SchemaConformance`": [
+      {
+        "executionId": "7a5eb502-d1e5-40cd-a8a2-fa8b5278776a",
+        "chatSessionId": "sess_a14995e5-c0fc-4a10-9579-ae6917cac436",
+        "timestamp": 1795729468010
+      }
+    ],
+    "4.2 Implement `ScanResultJsonMapper` (`fromTree`, `toTree`) covering every schema 2.0.0 field": [
+      {
+        "executionId": "7a5eb502-d1e5-40cd-a8a2-fa8b5278776a",
+        "chatSessionId": "sess_a14995e5-c0fc-4a10-9579-ae6917cac436",
+        "timestamp": 1795729726183
+      }
+    ],
+    "4.3 Implement `ProvenanceJsonMapper` and `ManifestJsonMapper`": [
+      {
+        "executionId": "7a5eb502-d1e5-40cd-a8a2-fa8b5278776a",
+        "chatSessionId": "sess_a14995e5-c0fc-4a10-9579-ae6917cac436",
+        "timestamp": 1795729907753
+      }
+    ],
+    "4.4 Write unit tests for parsing and mapping, with a `ContractFiles` test helper": [
+      {
+        "executionId": "7a5eb502-d1e5-40cd-a8a2-fa8b5278776a",
+        "chatSessionId": "sess_a14995e5-c0fc-4a10-9579-ae6917cac436",
+        "timestamp": 1795730159351
+      },
+      {
+        "executionId": "7a5eb502-d1e5-40cd-a8a2-fa8b5278776a",
+        "chatSessionId": "sess_a14995e5-c0fc-4a10-9579-ae6917cac436",
+        "timestamp": 1795730332992
+      }
+    ],
+    "4.6 Write format-assertion and trusted-manifest semantic tests (T16, T17)": [
+      {
+        "executionId": "7a5eb502-d1e5-40cd-a8a2-fa8b5278776a",
+        "chatSessionId": "sess_a14995e5-c0fc-4a10-9579-ae6917cac436",
+        "timestamp": 1795730333943
+      },
+      {
+        "executionId": "7a5eb502-d1e5-40cd-a8a2-fa8b5278776a",
+        "chatSessionId": "sess_a14995e5-c0fc-4a10-9579-ae6917cac436",
+        "timestamp": 1795730471388
+      }
+    ],
+    "4. Implement JSON parsing, schema conformance, and mapping": [
+      {
+        "executionId": "7a5eb502-d1e5-40cd-a8a2-fa8b5278776a",
+        "chatSessionId": "sess_a14995e5-c0fc-4a10-9579-ae6917cac436",
+        "timestamp": 1795730471425
+      }
+    ],
+    "5.1 Implement `EvidenceValidator.validate(ScanResult, Provenance, TrustedManifest)` returning `Valid(ValidatedSideEvidence)` or `Invalid(List<Problem>)`": [
+      {
+        "executionId": "7a5eb502-d1e5-40cd-a8a2-fa8b5278776a",
+        "chatSessionId": "sess_a14995e5-c0fc-4a10-9579-ae6917cac436",
+        "timestamp": 1795730484809
+      }
+    ],
+    "5.2 Create test helpers `ProvenanceFixtures.canonicalFor(result)` and `ExampleDerivations`": [
+      {
+        "executionId": "7a5eb502-d1e5-40cd-a8a2-fa8b5278776a",
+        "chatSessionId": "sess_a14995e5-c0fc-4a10-9579-ae6917cac436",
+        "timestamp": 1795730675870
+      },
+      {
+        "executionId": "7a5eb502-d1e5-40cd-a8a2-fa8b5278776a",
+        "chatSessionId": "sess_a14995e5-c0fc-4a10-9579-ae6917cac436",
+        "timestamp": 1795730903191
+      }
+    ],
+    "5.3 Write unit tests for the validator with the contract examples": [
+      {
+        "executionId": "7a5eb502-d1e5-40cd-a8a2-fa8b5278776a",
+        "chatSessionId": "sess_a14995e5-c0fc-4a10-9579-ae6917cac436",
+        "timestamp": 1795730904011
+      },
+      {
+        "executionId": "7a5eb502-d1e5-40cd-a8a2-fa8b5278776a",
+        "chatSessionId": "sess_a14995e5-c0fc-4a10-9579-ae6917cac436",
+        "timestamp": 1795730998728
+      }
+    ],
+    "5.5 Write per-rule validator tests (T18, T19)": [
+      {
+        "executionId": "7a5eb502-d1e5-40cd-a8a2-fa8b5278776a",
+        "chatSessionId": "sess_a14995e5-c0fc-4a10-9579-ae6917cac436",
+        "timestamp": 1795730999523
+      },
+      {
+        "executionId": "7a5eb502-d1e5-40cd-a8a2-fa8b5278776a",
+        "chatSessionId": "sess_a14995e5-c0fc-4a10-9579-ae6917cac436",
+        "timestamp": 1795731250934
+      }
+    ],
+    "5. Implement the evidence validator": [
+      {
+        "executionId": "7a5eb502-d1e5-40cd-a8a2-fa8b5278776a",
+        "chatSessionId": "sess_a14995e5-c0fc-4a10-9579-ae6917cac436",
+        "timestamp": 1795731250968
+      }
+    ],
+    "6. Checkpoint - Ensure all tests pass": [
+      {
+        "executionId": "62456586-4dee-4679-8d8c-846f1579e7b9",
+        "chatSessionId": "sess_a14995e5-c0fc-4a10-9579-ae6917cac436",
+        "timestamp": 1795731408537
+      }
+    ],
+    "7.1 Implement `CompatibilityChecker` with every code in the design's compatibility table": [
+      {
+        "executionId": "62456586-4dee-4679-8d8c-846f1579e7b9",
+        "chatSessionId": "sess_a14995e5-c0fc-4a10-9579-ae6917cac436",
+        "timestamp": 1795731582971
+      }
+    ],
+    "7.2 Write unit tests T6": [
+      {
+        "executionId": "62456586-4dee-4679-8d8c-846f1579e7b9",
+        "chatSessionId": "sess_a14995e5-c0fc-4a10-9579-ae6917cac436",
+        "timestamp": 1795731744669
+      },
+      {
+        "executionId": "62456586-4dee-4679-8d8c-846f1579e7b9",
+        "chatSessionId": "sess_a14995e5-c0fc-4a10-9579-ae6917cac436",
+        "timestamp": 1795731970154
+      }
+    ],
+    "7. Implement pair compatibility": [
+      {
+        "executionId": "62456586-4dee-4679-8d8c-846f1579e7b9",
+        "chatSessionId": "sess_a14995e5-c0fc-4a10-9579-ae6917cac436",
+        "timestamp": 1795731970189
+      }
+    ],
+    "8.1 Implement `CoverageAnalyzer`": [
+      {
+        "executionId": "62456586-4dee-4679-8d8c-846f1579e7b9",
+        "chatSessionId": "sess_a14995e5-c0fc-4a10-9579-ae6917cac436",
+        "timestamp": 1795731976409
+      }
+    ],
+    "8.2 Implement `Classifier` and `ImpactChange`": [
+      {
+        "executionId": "62456586-4dee-4679-8d8c-846f1579e7b9",
+        "chatSessionId": "sess_a14995e5-c0fc-4a10-9579-ae6917cac436",
+        "timestamp": 1795732118322
+      }
+    ],
+    "8.3 Implement `ComparisonEngine.compare`": [
+      {
+        "executionId": "62456586-4dee-4679-8d8c-846f1579e7b9",
+        "chatSessionId": "sess_a14995e5-c0fc-4a10-9579-ae6917cac436",
+        "timestamp": 1795732295531
+      }
+    ],
+    "8.4 Write engine tests T1, T2, T3, T7, T11": [
+      {
+        "executionId": "62456586-4dee-4679-8d8c-846f1579e7b9",
+        "chatSessionId": "sess_a14995e5-c0fc-4a10-9579-ae6917cac436",
+        "timestamp": 1795732457585
+      },
+      {
+        "executionId": "62456586-4dee-4679-8d8c-846f1579e7b9",
+        "chatSessionId": "sess_a14995e5-c0fc-4a10-9579-ae6917cac436",
+        "timestamp": 1795732559161
+      }
+    ],
+    "8.5 Write engine tests T4, T5, and the RESOLVED-with-gap check": [
+      {
+        "executionId": "62456586-4dee-4679-8d8c-846f1579e7b9",
+        "chatSessionId": "sess_a14995e5-c0fc-4a10-9579-ae6917cac436",
+        "timestamp": 1795732559266
+      },
+      {
+        "executionId": "62456586-4dee-4679-8d8c-846f1579e7b9",
+        "chatSessionId": "sess_a14995e5-c0fc-4a10-9579-ae6917cac436",
+        "timestamp": 1795732700289
+      }
+    ],
+    "8.6 Write engine tests T8, T9, T10": [
+      {
+        "executionId": "62456586-4dee-4679-8d8c-846f1579e7b9",
+        "chatSessionId": "sess_a14995e5-c0fc-4a10-9579-ae6917cac436",
+        "timestamp": 1795732701415
+      },
+      {
+        "executionId": "62456586-4dee-4679-8d8c-846f1579e7b9",
+        "chatSessionId": "sess_a14995e5-c0fc-4a10-9579-ae6917cac436",
+        "timestamp": 1795732870681
+      }
+    ],
+    "8. Implement coverage, classification, and the engine": [
+      {
+        "executionId": "62456586-4dee-4679-8d8c-846f1579e7b9",
+        "chatSessionId": "sess_a14995e5-c0fc-4a10-9579-ae6917cac436",
+        "timestamp": 1795732870716
+      }
+    ],
+    "4.7 Accept integral JSON numbers exactly (architecture decision A, Req 3.4)": [
+      {
+        "executionId": "69c8d74a-ce15-4341-97f7-78dc5e95763a",
+        "chatSessionId": "sess_a14995e5-c0fc-4a10-9579-ae6917cac436",
+        "timestamp": 1795733040501
+      }
+    ],
+    "9.1 Implement `ResultJsonWriter.write(ComparisonResult)`": [
+      {
+        "executionId": "856f157a-708a-4200-a88d-119345ef41fe",
+        "chatSessionId": "sess_a14995e5-c0fc-4a10-9579-ae6917cac436",
+        "timestamp": 1795735059280
+      }
+    ],
+    "9.2 Implement `ComparisonResult.invalidInput` and `JsonComparisonAdapter.compare`": [
+      {
+        "executionId": "856f157a-708a-4200-a88d-119345ef41fe",
+        "chatSessionId": "sess_a14995e5-c0fc-4a10-9579-ae6917cac436",
+        "timestamp": 1795735250374
+      }
+    ],
+    "9.3 Write facade and writer tests T12, T13, and the INVALID/INCOMPATIBLE zero-classification check": [
+      {
+        "executionId": "856f157a-708a-4200-a88d-119345ef41fe",
+        "chatSessionId": "sess_a14995e5-c0fc-4a10-9579-ae6917cac436",
+        "timestamp": 1795735474841
+      },
+      {
+        "executionId": "d509c8ce-7a3b-47b9-adc5-559ba351905f",
+        "chatSessionId": "sess_a14995e5-c0fc-4a10-9579-ae6917cac436",
+        "timestamp": 1795738878228
+      }
+    ],
+    "9.9 Write regression test T15 (FAILED check with dropped finding is never RESOLVED)": [
+      {
+        "executionId": "dfd6853a-7ba8-4b8e-9723-1d18d25dc7de",
+        "chatSessionId": "sess_a14995e5-c0fc-4a10-9579-ae6917cac436",
+        "timestamp": 1795756494120
+      },
+      {
+        "executionId": "dfd6853a-7ba8-4b8e-9723-1d18d25dc7de",
+        "chatSessionId": "sess_a14995e5-c0fc-4a10-9579-ae6917cac436",
+        "timestamp": 1795756567541
+      }
+    ],
+    "9. Implement the canonical writer and the adapter facade": [
+      {
+        "executionId": "dfd6853a-7ba8-4b8e-9723-1d18d25dc7de",
+        "chatSessionId": "sess_a14995e5-c0fc-4a10-9579-ae6917cac436",
+        "timestamp": 1795756567575
+      },
+      {
+        "executionId": "dfd6853a-7ba8-4b8e-9723-1d18d25dc7de",
+        "chatSessionId": "sess_a14995e5-c0fc-4a10-9579-ae6917cac436",
+        "timestamp": 1795756568048
+      },
+      {
+        "executionId": "dfd6853a-7ba8-4b8e-9723-1d18d25dc7de",
+        "chatSessionId": "sess_a14995e5-c0fc-4a10-9579-ae6917cac436",
+        "timestamp": 1795756572606
+      }
+    ],
+    "10. Write the architecture test (T-ARCH)": [
+      {
+        "executionId": "dfd6853a-7ba8-4b8e-9723-1d18d25dc7de",
+        "chatSessionId": "sess_a14995e5-c0fc-4a10-9579-ae6917cac436",
+        "timestamp": 1795756572679
+      },
+      {
+        "executionId": "dfd6853a-7ba8-4b8e-9723-1d18d25dc7de",
+        "chatSessionId": "sess_a14995e5-c0fc-4a10-9579-ae6917cac436",
+        "timestamp": 1795756628059
+      }
+    ],
+    "11. Final checkpoint - Verify on a real Java 21 runtime": [
+      {
+        "executionId": "dfd6853a-7ba8-4b8e-9723-1d18d25dc7de",
+        "chatSessionId": "sess_a14995e5-c0fc-4a10-9579-ae6917cac436",
+        "timestamp": 1795756628729
+      },
+      {
+        "executionId": "dfd6853a-7ba8-4b8e-9723-1d18d25dc7de",
+        "chatSessionId": "sess_a14995e5-c0fc-4a10-9579-ae6917cac436",
+        "timestamp": 1795756652924
+      }
+    ]
+  }
+}

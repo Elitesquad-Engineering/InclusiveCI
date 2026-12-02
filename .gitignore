@@ -29,3 +29,9 @@ npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
 .pnpm-debug.log*
+
+# macOS Finder metadata
+.DS_Store
+
+# Local team project-context documents (kept outside version control)
+/.kiro/project_context/

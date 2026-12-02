@@ -1,0 +1,70 @@
+{
+  "schemaVersion": "2.0.0",
+  "runId": "2345205f-08a4-5620-b348-f6e785100f28",
+  "attempt": 1,
+  "repository": {
+    "id": 1476027539,
+    "fullName": "praneeth77777/inclusiveci-sandbox"
+  },
+  "pullRequestNumber": 1,
+  "side": "HEAD",
+  "commitSha": "d3c5d7523596dbbf41dfc56f29f725cdb170021b",
+  "comparison": {
+    "baseSelection": "MERGE_BASE",
+    "baseSha": "3bf22cf69354ef137f188f35fcee3fc352c72fab",
+    "headSha": "d3c5d7523596dbbf41dfc56f29f725cdb170021b"
+  },
+  "scanner": {
+    "name": "inclusiveci-scanner",
+    "version": "0.1.0",
+    "revision": "16d93b61170fe1c71cad05c729f1e5cfe7724dd5"
+  },
+  "manifest": {
+    "manifestId": "component-harness",
+    "manifestVersion": "1.0.0",
+    "sha256": "80fe7a0103b55f5c482cba8aeda56f9a2911bc68b51646ef7e530db9911af2ac"
+  },
+  "configurationHash": "a625d0150f4e5c9e2e7f974d0a7ea4156b9f044ef9d0c578bab837c307e9b3fd",
+  "toolchain": {
+    "node": "26.12.1",
+    "playwright": "1.65.1",
+    "axeCore": "4.14.1",
+    "browser": {
+      "name": "chromium",
+      "version": "159.0.8154.6"
+    },
+    "lockfileSha256": "d2f3e92d58502da880a818dd5c13dd821fb4665c2eeaa48ce5d94c0089b61914",
+    "executableOverride": false
+  },
+  "environment": {
+    "viewport": {
+      "width": 1280,
+      "height": 800
+    },
+    "locale": "en-US"
+  },
+  "startedAt": "2026-11-28T23:59:29.856Z",
+  "completedAt": "2026-11-28T23:59:31.892Z",
+  "runStatus": "COMPLETE",
+  "targets": [
+    {
+      "componentId": "payment-button",
+      "stateId": "default",
+      "status": "COMPLETED",
+      "checks": [
+        {
+          "checkType": "AXE",
+          "status": "FAILED"
+        },
+        {
+          "checkType": "KEYBOARD_SCENARIO",
+          "status": "PASSED",
+          "scenarioId": "payment-button-keyboard-activation"
+        }
+      ],
+      "startedAt": "2026-11-28T23:59:29.856Z",
+      "completedAt": "2026-11-28T23:59:30.185Z"
+    }
+  ],
+  "findings": []
+}

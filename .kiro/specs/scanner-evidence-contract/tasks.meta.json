@@ -1,0 +1,85 @@
+{
+  "pbtResults": {},
+  "executionHistory": {
+    "1. Create schemas, harness manifest, and example records": [
+      {
+        "executionId": "014d4890-fade-42f8-ae23-07c971a1f407",
+        "chatSessionId": "sess_ee2d9be7-aecc-412a-ab6f-6e56946368e5",
+        "timestamp": 1795653718000
+      },
+      {
+        "executionId": "014d4890-fade-42f8-ae23-07c971a1f407",
+        "chatSessionId": "sess_ee2d9be7-aecc-412a-ab6f-6e56946368e5",
+        "timestamp": 1795653724408
+      },
+      {
+        "executionId": "014d4890-fade-42f8-ae23-07c971a1f407",
+        "chatSessionId": "sess_ee2d9be7-aecc-412a-ab6f-6e56946368e5",
+        "timestamp": 1795654081104
+      }
+    ],
+    "2. Add contract validation package and automated tests": [
+      {
+        "executionId": "014d4890-fade-42f8-ae23-07c971a1f407",
+        "chatSessionId": "sess_ee2d9be7-aecc-412a-ab6f-6e56946368e5",
+        "timestamp": 1795653718033
+      },
+      {
+        "executionId": "014d4890-fade-42f8-ae23-07c971a1f407",
+        "chatSessionId": "sess_ee2d9be7-aecc-412a-ab6f-6e56946368e5",
+        "timestamp": 1795654081151
+      },
+      {
+        "executionId": "014d4890-fade-42f8-ae23-07c971a1f407",
+        "chatSessionId": "sess_ee2d9be7-aecc-412a-ab6f-6e56946368e5",
+        "timestamp": 1795654305343
+      }
+    ],
+    "3. Document the contract": [
+      {
+        "executionId": "014d4890-fade-42f8-ae23-07c971a1f407",
+        "chatSessionId": "sess_ee2d9be7-aecc-412a-ab6f-6e56946368e5",
+        "timestamp": 1795653718053
+      },
+      {
+        "executionId": "014d4890-fade-42f8-ae23-07c971a1f407",
+        "chatSessionId": "sess_ee2d9be7-aecc-412a-ab6f-6e56946368e5",
+        "timestamp": 1795654306162
+      },
+      {
+        "executionId": "014d4890-fade-42f8-ae23-07c971a1f407",
+        "chatSessionId": "sess_ee2d9be7-aecc-412a-ab6f-6e56946368e5",
+        "timestamp": 1795654414679
+      }
+    ],
+    "4. Harden the semantic validator (validator, tests, and README only; no schema or example-file changes)": [
+      {
+        "executionId": "fb0d89e6-913f-4831-9fee-500171dc0b21",
+        "chatSessionId": "sess_cabadf09-8542-4f99-b692-9b72bc13b1b2",
+        "timestamp": 1795659432754
+      },
+      {
+        "executionId": "fb0d89e6-913f-4831-9fee-500171dc0b21",
+        "chatSessionId": "sess_cabadf09-8542-4f99-b692-9b72bc13b1b2",
+        "timestamp": 1795659601937
+      }
+    ],
+    "5. Add per-check execution coverage (scan-result schema 2.0.0)": [
+      {
+        "executionId": "640271d4-f243-434e-bf0d-9f96cdd6391f",
+        "chatSessionId": "sess_4fe7645b-2e66-4efa-8c61-579cd0d5c405",
+        "timestamp": 1795659665648
+      },
+      {
+        "executionId": "79b5fd14-969b-47c8-9905-15c61c5f916b",
+        "chatSessionId": "sess_93c16604-4c69-4d1d-a98b-d1dd30c4e296",
+        "timestamp": 1795660552951
+      },
+      {
+        "executionId": "79b5fd14-969b-47c8-9905-15c61c5f916b",
+        "chatSessionId": "sess_93c16604-4c69-4d1d-a98b-d1dd30c4e296",
+        "timestamp": 1795660621806
+      }
+    ]
+  }
+}

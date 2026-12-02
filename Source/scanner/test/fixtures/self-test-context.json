@@ -1,0 +1,12 @@
+{
+  "runId": "00000000-0000-4000-8000-00000000c0de",
+  "attempt": 1,
+  "repository": { "id": 1, "fullName": "inclusiveci-self-test/placeholder" },
+  "pullRequestNumber": 1,
+  "side": "HEAD",
+  "comparison": {
+    "baseSelection": "MERGE_BASE",
+    "baseSha": "0000000000000000000000000000000000000000",
+    "headSha": "0000000000000000000000000000000000000000"
+  }
+}
